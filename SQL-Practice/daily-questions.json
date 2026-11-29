@@ -7537,6 +7537,493 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-11-30",
+      "day": 14,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Audit Incorrect Invoice Line Amounts",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "Arithmetic Expressions",
+            "Computed Columns",
+            "ORDER BY"
+          ],
+          "intro": "Each invoice_lines row stores a quantity, a unit price in integer cents, a total line discount in cents and the amount actually charged. All numeric columns are non-NULL integers; quantities are positive and discounts never exceed the undiscounted line amount. Only Finalized lines are audited.",
+          "tables": [
+            {
+              "name": "invoice_lines",
+              "headers": [
+                "line_id",
+                "quantity",
+                "unit_price_cents",
+                "discount_cents",
+                "charged_cents",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  2,
+                  500,
+                  100,
+                  900,
+                  "Finalized"
+                ],
+                [
+                  2,
+                  3,
+                  400,
+                  50,
+                  1200,
+                  "Finalized"
+                ],
+                [
+                  3,
+                  1,
+                  800,
+                  0,
+                  750,
+                  "Finalized"
+                ],
+                [
+                  4,
+                  4,
+                  250,
+                  100,
+                  920,
+                  "Finalized"
+                ],
+                [
+                  5,
+                  2,
+                  300,
+                  0,
+                  700,
+                  "Draft"
+                ],
+                [
+                  6,
+                  1,
+                  1000,
+                  200,
+                  800,
+                  "Finalized"
+                ],
+                [
+                  7,
+                  5,
+                  100,
+                  0,
+                  550,
+                  "Finalized"
+                ],
+                [
+                  8,
+                  2,
+                  200,
+                  100,
+                  250,
+                  "Cancelled"
+                ],
+                [
+                  9,
+                  1,
+                  300,
+                  300,
+                  0,
+                  "Finalized"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return only Finalized invoice lines whose charged_cents differs from the correct amount.",
+            "Calculate expected_cents as quantity multiplied by unit_price_cents minus discount_cents (the discount applies once to the entire line).",
+            "Calculate difference_cents as charged_cents minus expected_cents; positive means overcharged and negative means undercharged.",
+            "Display exactly line_id, expected_cents, charged_cents, difference_cents. Sort by difference_cents descending, then line_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "line_id",
+              "expected_cents",
+              "charged_cents",
+              "difference_cents"
+            ],
+            "rows": [
+              [
+                2,
+                1150,
+                1200,
+                50
+              ],
+              [
+                7,
+                500,
+                550,
+                50
+              ],
+              [
+                4,
+                900,
+                920,
+                20
+              ],
+              [
+                3,
+                800,
+                750,
+                -50
+              ]
+            ]
+          },
+          "hint": "Use the arithmetic expression in both SELECT and WHERE, or calculate it in a derived table first. A SELECT alias is not available in the same query's WHERE clause.",
+          "solution": "SELECT line_id,\n       quantity * unit_price_cents - discount_cents AS expected_cents,\n       charged_cents,\n       charged_cents - (quantity * unit_price_cents - discount_cents) AS difference_cents\nFROM invoice_lines\nWHERE status = 'Finalized'\n  AND charged_cents <> quantity * unit_price_cents - discount_cents\nORDER BY difference_cents DESC, line_id ASC;",
+          "steps": [
+            "For each line, multiply quantity by unit_price_cents, then subtract the total discount once. For example, line 2 should cost 3 * 400 - 50 = 1150 cents.",
+            "Filter out Draft and Cancelled lines 5 and 8 even though they contain mismatches.",
+            "Lines 1, 6 and 9 have exactly the correct charge, so the inequality removes them.",
+            "Line 2 differs by 1200 - 1150 = 50; line 3 by 750 - 800 = -50; line 4 by 920 - 900 = 20; line 7 by 550 - 500 = 50.",
+            "Sort the signed differences from largest to smallest. Lines 2 and 7 tie at 50, so line 2 comes first because its ID is smaller."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Remove Duplicate Device Registrations",
+          "difficulty": "Medium",
+          "topics": [
+            "DELETE",
+            "Self JOIN",
+            "Composite Matching",
+            "DML"
+          ],
+          "intro": "The device_registrations table has a unique registration_id for every row. A user may register several devices, and a device_key may be shared by different users. Duplicate registrations are rows with the same (user_id, device_key). All columns are non-NULL. Assume there are no foreign keys referencing the registration IDs and no concurrent writes.",
+          "tables": [
+            {
+              "name": "device_registrations",
+              "headers": [
+                "registration_id",
+                "user_id",
+                "device_key"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "phone"
+                ],
+                [
+                  2,
+                  10,
+                  "laptop"
+                ],
+                [
+                  3,
+                  10,
+                  "phone"
+                ],
+                [
+                  4,
+                  20,
+                  "phone"
+                ],
+                [
+                  5,
+                  10,
+                  "phone"
+                ],
+                [
+                  6,
+                  20,
+                  "phone"
+                ],
+                [
+                  7,
+                  20,
+                  "tablet"
+                ],
+                [
+                  8,
+                  30,
+                  "laptop"
+                ],
+                [
+                  9,
+                  30,
+                  "laptop"
+                ],
+                [
+                  10,
+                  10,
+                  "tablet"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write exactly one MySQL 8.0 DELETE statement using a self-join of device_registrations.",
+            "For each (user_id, device_key) combination, keep only the row with the smallest registration_id; delete all other registrations for that combination.",
+            "Do not delete devices belonging to different users merely because their device_key matches. Preserve unique registrations and do not hardcode IDs.",
+            "The expected output shows the entire remaining table ordered by registration_id for illustration. Write only the DELETE statement."
+          ],
+          "output": {
+            "headers": [
+              "registration_id",
+              "user_id",
+              "device_key"
+            ],
+            "rows": [
+              [
+                1,
+                10,
+                "phone"
+              ],
+              [
+                2,
+                10,
+                "laptop"
+              ],
+              [
+                4,
+                20,
+                "phone"
+              ],
+              [
+                7,
+                20,
+                "tablet"
+              ],
+              [
+                8,
+                30,
+                "laptop"
+              ],
+              [
+                10,
+                10,
+                "tablet"
+              ]
+            ]
+          },
+          "hint": "Join the table to itself using both user_id and device_key. A row is a duplicate if another row in its group has a smaller registration_id. MySQL supports DELETE alias FROM table AS alias JOIN ...",
+          "solution": "DELETE d\nFROM device_registrations AS d\nJOIN device_registrations AS k\n  ON d.user_id = k.user_id\n AND d.device_key = k.device_key\n AND d.registration_id > k.registration_id;",
+          "steps": [
+            "Give the same table two aliases: d is the candidate to delete and k is a possible earlier registration.",
+            "Match both user_id and device_key. User 10's phone and user 20's phone are distinct groups, even though the device_key is identical.",
+            "For user 10's phone, IDs 3 and 5 each have at least one smaller matching ID, so both are deleted. ID 1 has no smaller match and stays.",
+            "For user 20's phone, delete 6 and keep 4. For user 30's laptop, delete 9 and keep 8. A unique registration never has a smaller match.",
+            "DELETE d removes only the candidate rows, not the earlier rows used for comparison. The remaining IDs are 1, 2, 4, 7, 8 and 10."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Divide Paying Customers into Spending Quartiles",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "WHERE",
+            "GROUP BY",
+            "SUM",
+            "NTILE",
+            "Window Functions",
+            "ORDER BY"
+          ],
+          "intro": "The customer_payments table contains one row per payment. Amounts are positive, non-NULL integers. The analytics team wants to split customers with at least one Paid payment into four approximately equal-sized spending groups, with the highest spenders in group 1. Customers can have multiple payments.",
+          "tables": [
+            {
+              "name": "customer_payments",
+              "headers": [
+                "payment_id",
+                "customer_id",
+                "amount",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  600,
+                  "Paid"
+                ],
+                [
+                  2,
+                  101,
+                  400,
+                  "Paid"
+                ],
+                [
+                  3,
+                  102,
+                  900,
+                  "Paid"
+                ],
+                [
+                  4,
+                  103,
+                  500,
+                  "Paid"
+                ],
+                [
+                  5,
+                  103,
+                  300,
+                  "Paid"
+                ],
+                [
+                  6,
+                  104,
+                  800,
+                  "Paid"
+                ],
+                [
+                  7,
+                  105,
+                  700,
+                  "Paid"
+                ],
+                [
+                  8,
+                  106,
+                  600,
+                  "Paid"
+                ],
+                [
+                  9,
+                  107,
+                  500,
+                  "Paid"
+                ],
+                [
+                  10,
+                  108,
+                  400,
+                  "Paid"
+                ],
+                [
+                  11,
+                  109,
+                  200,
+                  "Paid"
+                ],
+                [
+                  12,
+                  109,
+                  100,
+                  "Paid"
+                ],
+                [
+                  13,
+                  110,
+                  100,
+                  "Paid"
+                ],
+                [
+                  14,
+                  110,
+                  1000,
+                  "Failed"
+                ],
+                [
+                  15,
+                  111,
+                  1500,
+                  "Pending"
+                ],
+                [
+                  16,
+                  104,
+                  100,
+                  "Failed"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Calculate total_spend per customer by summing only Paid amounts. Exclude customers with no Paid payments.",
+            "Assign customers to four spending groups using NTILE(4), ordered by total_spend descending and customer_id ascending to break ties deterministically.",
+            "Group 1 contains the highest spenders. When the number of customers is not divisible by four, the earlier groups should contain one extra customer each, according to NTILE behavior. Equal total_spend values may be assigned to different groups.",
+            "Display exactly customer_id, total_spend, spending_group. Sort by spending_group ascending, total_spend descending, then customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "total_spend",
+              "spending_group"
+            ],
+            "rows": [
+              [
+                101,
+                1000,
+                1
+              ],
+              [
+                102,
+                900,
+                1
+              ],
+              [
+                103,
+                800,
+                1
+              ],
+              [
+                104,
+                800,
+                2
+              ],
+              [
+                105,
+                700,
+                2
+              ],
+              [
+                106,
+                600,
+                2
+              ],
+              [
+                107,
+                500,
+                3
+              ],
+              [
+                108,
+                400,
+                3
+              ],
+              [
+                109,
+                300,
+                4
+              ],
+              [
+                110,
+                100,
+                4
+              ]
+            ]
+          },
+          "hint": "First aggregate Paid payments into one row per customer in a CTE. Then apply NTILE(4) OVER (ORDER BY total_spend DESC, customer_id ASC) to those customer totals, not to individual payment rows.",
+          "solution": "WITH customer_totals AS (\n    SELECT customer_id, SUM(amount) AS total_spend\n    FROM customer_payments\n    WHERE status = 'Paid'\n    GROUP BY customer_id\n)\nSELECT customer_id, total_spend,\n       NTILE(4) OVER (ORDER BY total_spend DESC, customer_id ASC) AS spending_group\nFROM customer_totals\nORDER BY spending_group ASC, total_spend DESC, customer_id ASC;",
+          "steps": [
+            "Filter to Paid payments. Ignore Failed payments 14 and 16, and Pending payment 15. Customer 111 disappears because there is no Paid payment.",
+            "Group by customer_id and sum the amount. Customer 101 has 600 + 400 = 1000; customer 103 has 500 + 300 = 800; customer 109 has 200 + 100 = 300.",
+            "Sort the ten customer totals in descending order, using ascending customer_id for ties. Customers 103 and 104 both spent 800, so 103 is placed first.",
+            "NTILE(4) splits ten ordered rows into groups of sizes 3, 3, 2 and 2. The remainder is two, so the first two groups each receive an extra row.",
+            "Customers 101–103 enter group 1, 104–106 group 2, 107–108 group 3, and 109–110 group 4. NTILE balances row counts, so the equal-spending customers 103 and 104 can be in different groups."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
