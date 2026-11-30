@@ -8024,6 +8024,534 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-01",
+      "day": 15,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Partially Fulfilled Order Lines",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "INNER JOIN",
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "SUM",
+            "ORDER BY"
+          ],
+          "intro": "Each order_lines row identifies a product and the quantity ordered on one line. A line can be fulfilled through multiple shipment rows. Only shipments with status 'Dispatched' count toward fulfillment. All quantities are positive integers and line_id is unique in order_lines.",
+          "tables": [
+            {
+              "name": "order_lines",
+              "headers": [
+                "line_id",
+                "product_name",
+                "ordered_qty"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Keyboard",
+                  10
+                ],
+                [
+                  2,
+                  "Mouse",
+                  5
+                ],
+                [
+                  3,
+                  "Monitor",
+                  8
+                ],
+                [
+                  4,
+                  "Cable",
+                  12
+                ],
+                [
+                  5,
+                  "Headset",
+                  4
+                ],
+                [
+                  6,
+                  "Adapter",
+                  6
+                ],
+                [
+                  7,
+                  "Dock",
+                  9
+                ]
+              ]
+            },
+            {
+              "name": "shipments",
+              "headers": [
+                "shipment_id",
+                "line_id",
+                "shipped_qty",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  3,
+                  "Dispatched"
+                ],
+                [
+                  102,
+                  1,
+                  2,
+                  "Dispatched"
+                ],
+                [
+                  103,
+                  1,
+                  5,
+                  "Pending"
+                ],
+                [
+                  104,
+                  2,
+                  5,
+                  "Dispatched"
+                ],
+                [
+                  105,
+                  3,
+                  2,
+                  "Dispatched"
+                ],
+                [
+                  106,
+                  3,
+                  1,
+                  "Dispatched"
+                ],
+                [
+                  107,
+                  4,
+                  12,
+                  "Pending"
+                ],
+                [
+                  108,
+                  5,
+                  5,
+                  "Dispatched"
+                ],
+                [
+                  109,
+                  6,
+                  1,
+                  "Dispatched"
+                ],
+                [
+                  110,
+                  6,
+                  4,
+                  "Cancelled"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Find order lines with at least one Dispatched unit but fewer Dispatched units than ordered_qty.",
+            "Use a JOIN and GROUP BY to sum only Dispatched shipment quantities for each order line. Exclude fully fulfilled, overfulfilled and completely unfulfilled lines.",
+            "Display exactly line_id, product_name, ordered_qty, dispatched_qty and remaining_qty (ordered_qty minus dispatched_qty).",
+            "Sort by remaining_qty descending, then line_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "line_id",
+              "product_name",
+              "ordered_qty",
+              "dispatched_qty",
+              "remaining_qty"
+            ],
+            "rows": [
+              [
+                1,
+                "Keyboard",
+                10,
+                5,
+                5
+              ],
+              [
+                3,
+                "Monitor",
+                8,
+                3,
+                5
+              ],
+              [
+                6,
+                "Adapter",
+                6,
+                1,
+                5
+              ]
+            ]
+          },
+          "hint": "Filter shipment status before grouping. Use HAVING to compare SUM(shipped_qty) with ordered_qty, since WHERE cannot filter on an aggregate.",
+          "solution": "SELECT l.line_id, l.product_name, l.ordered_qty,\n       SUM(s.shipped_qty) AS dispatched_qty,\n       l.ordered_qty - SUM(s.shipped_qty) AS remaining_qty\nFROM order_lines AS l\nJOIN shipments AS s ON s.line_id = l.line_id\nWHERE s.status = 'Dispatched'\nGROUP BY l.line_id, l.product_name, l.ordered_qty\nHAVING SUM(s.shipped_qty) > 0\n   AND SUM(s.shipped_qty) < l.ordered_qty\nORDER BY remaining_qty DESC, l.line_id ASC;",
+          "steps": [
+            "Join each shipment to its order line by line_id. A line with multiple shipments now has multiple joined rows.",
+            "WHERE keeps only Dispatched shipments. Pending shipments 103 and 107 and Cancelled shipment 110 are ignored. Lines 4 and 7 have no qualifying joined rows.",
+            "GROUP BY combines the remaining rows per line. The dispatched quantities for lines 1, 2, 3, 5 and 6 are 5, 5, 3, 5 and 1 respectively.",
+            "HAVING removes line 2 because 5 = 5, and line 5 because 5 > 4. Lines 1, 3 and 6 have positive dispatched quantities below their ordered quantities.",
+            "Subtract the dispatched quantities from ordered quantities: 10 - 5 = 5, 8 - 3 = 5, and 6 - 1 = 5. All remaining quantities tie, so line IDs determine the final order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Lowest Eligible Supplier Quote per Request",
+          "difficulty": "Medium",
+          "topics": [
+            "INNER JOIN",
+            "Correlated Subquery",
+            "MIN",
+            "WHERE",
+            "ORDER BY"
+          ],
+          "intro": "The purchase_requests table contains a maximum acceptable delivery time for each request. Suppliers submit quotes containing a price in cents, delivery_days and an approval status. All values are non-NULL, request_id uniquely identifies a request, and quote_id uniquely identifies a quote. A quote is eligible only if it is Approved and its delivery time is within the request's limit.",
+          "tables": [
+            {
+              "name": "purchase_requests",
+              "headers": [
+                "request_id",
+                "item_name",
+                "max_delivery_days"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Laptop",
+                  7
+                ],
+                [
+                  2,
+                  "Router",
+                  4
+                ],
+                [
+                  3,
+                  "SSD",
+                  3
+                ],
+                [
+                  4,
+                  "Printer",
+                  5
+                ]
+              ]
+            },
+            {
+              "name": "supplier_quotes",
+              "headers": [
+                "quote_id",
+                "request_id",
+                "supplier_name",
+                "price_cents",
+                "delivery_days",
+                "status"
+              ],
+              "rows": [
+                [
+                  11,
+                  1,
+                  "Apex",
+                  50000,
+                  7,
+                  "Approved"
+                ],
+                [
+                  12,
+                  1,
+                  "Bolt",
+                  48000,
+                  8,
+                  "Approved"
+                ],
+                [
+                  13,
+                  1,
+                  "Core",
+                  50000,
+                  5,
+                  "Approved"
+                ],
+                [
+                  14,
+                  1,
+                  "Delta",
+                  45000,
+                  3,
+                  "Pending"
+                ],
+                [
+                  15,
+                  1,
+                  "Echo",
+                  55000,
+                  4,
+                  "Approved"
+                ],
+                [
+                  21,
+                  2,
+                  "Apex",
+                  9000,
+                  4,
+                  "Approved"
+                ],
+                [
+                  22,
+                  2,
+                  "Bolt",
+                  8500,
+                  2,
+                  "Approved"
+                ],
+                [
+                  23,
+                  2,
+                  "Core",
+                  8000,
+                  1,
+                  "Rejected"
+                ],
+                [
+                  31,
+                  3,
+                  "Apex",
+                  4000,
+                  4,
+                  "Approved"
+                ],
+                [
+                  32,
+                  3,
+                  "Core",
+                  3500,
+                  2,
+                  "Pending"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "For each purchase request, return all eligible quotes tied for the lowest eligible price.",
+            "A quote is eligible only when status = 'Approved' and delivery_days <= max_delivery_days. Apply both conditions when selecting the minimum price as well as when selecting the output rows.",
+            "Use a correlated subquery with MIN(price_cents). Keep all ties; do not use LIMIT 1. Exclude requests with no eligible quotes.",
+            "Display exactly request_id, item_name, quote_id, supplier_name and price_cents. Sort by request_id ascending, then quote_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "request_id",
+              "item_name",
+              "quote_id",
+              "supplier_name",
+              "price_cents"
+            ],
+            "rows": [
+              [
+                1,
+                "Laptop",
+                11,
+                "Apex",
+                50000
+              ],
+              [
+                1,
+                "Laptop",
+                13,
+                "Core",
+                50000
+              ],
+              [
+                2,
+                "Router",
+                22,
+                "Bolt",
+                8500
+              ]
+            ]
+          },
+          "hint": "Join the request to its quotes. In a correlated MIN subquery, refer to the outer request_id and max_delivery_days so the minimum is computed only from eligible quotes for that request.",
+          "solution": "SELECT r.request_id, r.item_name, q.quote_id, q.supplier_name, q.price_cents\nFROM purchase_requests AS r\nJOIN supplier_quotes AS q ON q.request_id = r.request_id\nWHERE q.status = 'Approved'\n  AND q.delivery_days <= r.max_delivery_days\n  AND q.price_cents = (\n      SELECT MIN(q2.price_cents)\n      FROM supplier_quotes AS q2\n      WHERE q2.request_id = r.request_id\n        AND q2.status = 'Approved'\n        AND q2.delivery_days <= r.max_delivery_days\n  )\nORDER BY r.request_id ASC, q.quote_id ASC;",
+          "steps": [
+            "For request 1, the maximum delivery time is 7 days. Quotes 11, 13 and 15 qualify. Quote 12 takes 8 days, and quote 14 is Pending.",
+            "The correlated subquery calculates MIN(50000, 50000, 55000) = 50000 for request 1. Quotes 11 and 13 both match that price, so both are returned.",
+            "For request 2, quotes 21 and 22 are eligible, but quote 23 is Rejected. The minimum eligible price is 8500, so only quote 22 appears.",
+            "Request 3 has no eligible quotes, and request 4 has no quotes at all. Neither contributes any output rows.",
+            "The outer eligibility filters also matter: a noneligible quote must never appear even if its price equals the eligible minimum. Finally sort by request_id and quote_id."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Group Web Events into User Sessions",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "LAG",
+            "TIMESTAMPDIFF",
+            "CASE",
+            "SUM OVER",
+            "GROUP BY",
+            "Window Functions"
+          ],
+          "intro": "The web_events table records each user's website activity with a unique event_id and non-NULL DATETIME event_at (all times in the same timezone, with whole-second precision). A session starts with a user's first event or whenever the gap from their immediately preceding event exceeds 30 minutes. A gap of exactly 30 minutes stays in the same session. Events at the same timestamp are ordered by event_id.",
+          "tables": [
+            {
+              "name": "web_events",
+              "headers": [
+                "event_id",
+                "user_id",
+                "event_at"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  "2026-11-29 09:00:00"
+                ],
+                [
+                  2,
+                  101,
+                  "2026-11-29 09:10:00"
+                ],
+                [
+                  3,
+                  101,
+                  "2026-11-29 09:40:00"
+                ],
+                [
+                  4,
+                  101,
+                  "2026-11-29 10:10:01"
+                ],
+                [
+                  5,
+                  101,
+                  "2026-11-29 10:10:01"
+                ],
+                [
+                  6,
+                  101,
+                  "2026-11-29 10:20:00"
+                ],
+                [
+                  7,
+                  101,
+                  "2026-11-29 11:00:00"
+                ],
+                [
+                  8,
+                  102,
+                  "2026-11-29 09:05:00"
+                ],
+                [
+                  9,
+                  102,
+                  "2026-11-29 09:35:00"
+                ],
+                [
+                  10,
+                  102,
+                  "2026-11-29 10:06:00"
+                ],
+                [
+                  11,
+                  103,
+                  "2026-11-29 12:00:00"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use CTEs and LAG() to find the previous event timestamp for each user, ordering by event_at ascending and event_id ascending.",
+            "Mark a new session for the first event or when the gap from the previous event is strictly greater than 1800 seconds. An exact 1800-second gap is not a new session. Use TIMESTAMPDIFF(SECOND, ...).",
+            "Use a cumulative SUM of the new-session flag as a window function to assign session_no starting at 1 separately for each user, in the same event order. Use a ROWS frame.",
+            "Return one row per session, including sessions with only one event. Display exactly user_id, session_no, session_start (earliest event timestamp), session_end (latest event timestamp), and event_count.",
+            "Sort by user_id ascending, then session_no ascending."
+          ],
+          "output": {
+            "headers": [
+              "user_id",
+              "session_no",
+              "session_start",
+              "session_end",
+              "event_count"
+            ],
+            "rows": [
+              [
+                101,
+                1,
+                "2026-11-29 09:00:00",
+                "2026-11-29 09:40:00",
+                3
+              ],
+              [
+                101,
+                2,
+                "2026-11-29 10:10:01",
+                "2026-11-29 10:20:00",
+                3
+              ],
+              [
+                101,
+                3,
+                "2026-11-29 11:00:00",
+                "2026-11-29 11:00:00",
+                1
+              ],
+              [
+                102,
+                1,
+                "2026-11-29 09:05:00",
+                "2026-11-29 09:35:00",
+                2
+              ],
+              [
+                102,
+                2,
+                "2026-11-29 10:06:00",
+                "2026-11-29 10:06:00",
+                1
+              ],
+              [
+                103,
+                1,
+                "2026-11-29 12:00:00",
+                "2026-11-29 12:00:00",
+                1
+              ]
+            ]
+          },
+          "hint": "Use three stages: LAG for previous timestamp, CASE for a 0/1 session-start flag, then a cumulative SUM OVER to number sessions. Group the numbered rows by user_id and session_no.",
+          "solution": "WITH previous_events AS (\n    SELECT event_id, user_id, event_at,\n           LAG(event_at) OVER (\n               PARTITION BY user_id ORDER BY event_at, event_id\n           ) AS previous_at\n    FROM web_events\n), flagged AS (\n    SELECT event_id, user_id, event_at,\n           CASE WHEN previous_at IS NULL\n                  OR TIMESTAMPDIFF(SECOND, previous_at, event_at) > 1800\n                THEN 1 ELSE 0 END AS new_session\n    FROM previous_events\n), numbered AS (\n    SELECT user_id, event_at,\n           SUM(new_session) OVER (\n               PARTITION BY user_id ORDER BY event_at, event_id\n               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n           ) AS session_no\n    FROM flagged\n)\nSELECT user_id, session_no, MIN(event_at) AS session_start,\n       MAX(event_at) AS session_end, COUNT(*) AS event_count\nFROM numbered\nGROUP BY user_id, session_no\nORDER BY user_id ASC, session_no ASC;",
+          "steps": [
+            "LAG finds the previous timestamp inside each user's own ordered events. The first event for each user has previous_at = NULL.",
+            "For user 101, event 1 starts a session. Event 2 is 600 seconds later and event 3 is exactly 1800 seconds after event 2, so both get flag 0.",
+            "Event 4 occurs 1801 seconds after event 3, so it starts a new session. Event 5 has gap 0 and event 6 has gap 599 seconds, so both remain in that session. Event 7 follows after 2400 seconds and starts another session.",
+            "User 101 therefore has flags 1, 0, 0, 1, 0, 0, 1. The cumulative SUM converts these to session numbers 1, 1, 1, 2, 2, 2, 3.",
+            "The same calculation restarts separately for user 102: gaps of 1800 and 1860 seconds give session numbers 1, 1, 2. User 103 has one event in session 1.",
+            "Finally group by user_id and session_no. MIN and MAX give the first and last timestamps, and COUNT(*) counts every event, including events with identical timestamps. Single-event sessions have equal start and end timestamps."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
