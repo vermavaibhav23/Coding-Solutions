@@ -9059,6 +9059,541 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-03",
+      "day": 17,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Match Transactions to Processing Fee Tiers",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "INNER JOIN",
+            "Non-Equi Join",
+            "WHERE",
+            "IS NULL",
+            "ORDER BY"
+          ],
+          "intro": "A payment processor charges a flat fee according to the transaction amount. Amounts and fees are integer cents. Each transaction has a unique transaction_id and a nonnegative, non-NULL amount_cents. The fee tiers are non-overlapping and cover every nonnegative amount. Each tier includes its lower bound and excludes its upper bound; a NULL upper bound means there is no upper limit. Only Settled transactions should be charged.",
+          "tables": [
+            {
+              "name": "payment_transactions",
+              "headers": [
+                "transaction_id",
+                "amount_cents",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  0,
+                  "Settled"
+                ],
+                [
+                  102,
+                  999,
+                  "Settled"
+                ],
+                [
+                  103,
+                  1000,
+                  "Settled"
+                ],
+                [
+                  104,
+                  4999,
+                  "Settled"
+                ],
+                [
+                  105,
+                  5000,
+                  "Settled"
+                ],
+                [
+                  106,
+                  15000,
+                  "Settled"
+                ],
+                [
+                  107,
+                  3000,
+                  "Pending"
+                ],
+                [
+                  108,
+                  7000,
+                  "Failed"
+                ]
+              ]
+            },
+            {
+              "name": "fee_tiers",
+              "headers": [
+                "tier_id",
+                "min_cents",
+                "max_cents",
+                "fee_cents"
+              ],
+              "rows": [
+                [
+                  1,
+                  0,
+                  1000,
+                  15
+                ],
+                [
+                  2,
+                  1000,
+                  5000,
+                  30
+                ],
+                [
+                  3,
+                  5000,
+                  null,
+                  60
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return one row for each Settled transaction, matching its amount to the correct fee tier using a JOIN with range conditions.",
+            "A transaction matches when amount_cents is greater than or equal to min_cents and strictly less than max_cents, or when max_cents is NULL and the lower bound is satisfied.",
+            "Return exactly transaction_id, amount_cents, tier_id and fee_cents. Sort by transaction_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "transaction_id",
+              "amount_cents",
+              "tier_id",
+              "fee_cents"
+            ],
+            "rows": [
+              [
+                101,
+                0,
+                1,
+                15
+              ],
+              [
+                102,
+                999,
+                1,
+                15
+              ],
+              [
+                103,
+                1000,
+                2,
+                30
+              ],
+              [
+                104,
+                4999,
+                2,
+                30
+              ],
+              [
+                105,
+                5000,
+                3,
+                60
+              ],
+              [
+                106,
+                15000,
+                3,
+                60
+              ]
+            ]
+          },
+          "hint": "The JOIN condition does not have to use equality. Combine the lower-bound comparison with a parenthesized upper-bound comparison OR max_cents IS NULL.",
+          "solution": "SELECT p.transaction_id, p.amount_cents, f.tier_id, f.fee_cents\nFROM payment_transactions AS p\nJOIN fee_tiers AS f\n  ON p.amount_cents >= f.min_cents\n AND (p.amount_cents < f.max_cents OR f.max_cents IS NULL)\nWHERE p.status = 'Settled'\nORDER BY p.transaction_id ASC;",
+          "steps": [
+            "The WHERE condition retains the six Settled transactions and excludes IDs 107 and 108.",
+            "Tier 1 covers amounts from 0 through 999 cents. Transactions 101 and 102 match and each incurs a fee of 15 cents.",
+            "Tier 2 begins at 1000 cents and ends just before 5000. IDs 103 and 104 match. Amount 1000 cannot match tier 1 because the upper bound is exclusive.",
+            "Tier 3 has a lower bound of 5000 and a NULL upper bound. IDs 105 and 106 match because the upper-bound OR condition is true.",
+            "Every retained transaction matches exactly one tier. Select the four requested columns and sort by transaction_id."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Insert Missing Daily Refund Summaries",
+          "difficulty": "Medium",
+          "topics": [
+            "INSERT INTO SELECT",
+            "GROUP BY",
+            "SUM",
+            "COUNT",
+            "NOT EXISTS",
+            "Composite Key",
+            "DML"
+          ],
+          "intro": "A reporting job summarizes approved refunds for each store and refund date. refund_id is unique; store_id, refund_date (DATE), amount_cents and status are non-NULL. All refund amounts are positive integer cents. The refund_daily_summary table has a composite primary key on (store_id, refund_date). Some historical summaries already exist and must not be changed, even if the current source data differs.",
+          "tables": [
+            {
+              "name": "refunds",
+              "headers": [
+                "refund_id",
+                "store_id",
+                "refund_date",
+                "amount_cents",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-01",
+                  500,
+                  "Approved"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-01",
+                  300,
+                  "Approved"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-01",
+                  200,
+                  "Rejected"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-02",
+                  700,
+                  "Approved"
+                ],
+                [
+                  5,
+                  20,
+                  "2026-12-01",
+                  100,
+                  "Approved"
+                ],
+                [
+                  6,
+                  20,
+                  "2026-12-01",
+                  100,
+                  "Approved"
+                ],
+                [
+                  7,
+                  20,
+                  "2026-12-02",
+                  400,
+                  "Pending"
+                ],
+                [
+                  8,
+                  30,
+                  "2026-12-02",
+                  250,
+                  "Approved"
+                ],
+                [
+                  9,
+                  30,
+                  "2026-11-30",
+                  900,
+                  "Approved"
+                ]
+              ]
+            },
+            {
+              "name": "refund_daily_summary",
+              "headers": [
+                "store_id",
+                "refund_date",
+                "refund_count",
+                "total_cents"
+              ],
+              "rows": [
+                [
+                  10,
+                  "2026-12-01",
+                  1,
+                  500
+                ],
+                [
+                  40,
+                  "2026-11-30",
+                  2,
+                  600
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write one INSERT INTO ... SELECT statement to create missing summaries for December 1 and December 2, 2026 only.",
+            "Use Approved refunds only. Group by store_id and refund_date, calculate the number of approved refund rows and sum their amounts, including separate refunds with identical amounts.",
+            "Do not insert any store/date pair already present in refund_daily_summary. Do not update or delete existing summaries. Do not create a summary for a store/date without approved refunds.",
+            "The expected output shows the entire refund_daily_summary table after insertion, sorted by store_id and refund_date for illustration. No separate SELECT is required."
+          ],
+          "output": {
+            "headers": [
+              "store_id",
+              "refund_date",
+              "refund_count",
+              "total_cents"
+            ],
+            "rows": [
+              [
+                10,
+                "2026-12-01",
+                1,
+                500
+              ],
+              [
+                10,
+                "2026-12-02",
+                1,
+                700
+              ],
+              [
+                20,
+                "2026-12-01",
+                2,
+                200
+              ],
+              [
+                30,
+                "2026-12-02",
+                1,
+                250
+              ],
+              [
+                40,
+                "2026-11-30",
+                2,
+                600
+              ]
+            ]
+          },
+          "hint": "Filter source refunds by status and date, then use NOT EXISTS with both key columns to exclude previously summarized pairs. GROUP BY the two keys before inserting COUNT(*) and SUM(amount_cents).",
+          "solution": "INSERT INTO refund_daily_summary (store_id, refund_date, refund_count, total_cents)\nSELECT r.store_id, r.refund_date, COUNT(*), SUM(r.amount_cents)\nFROM refunds AS r\nWHERE r.status = 'Approved'\n  AND r.refund_date >= '2026-12-01'\n  AND r.refund_date < '2026-12-03'\n  AND NOT EXISTS (\n      SELECT 1\n      FROM refund_daily_summary AS s\n      WHERE s.store_id = r.store_id\n        AND s.refund_date = r.refund_date\n  )\nGROUP BY r.store_id, r.refund_date;",
+          "steps": [
+            "The date and status filters retain refund IDs 1, 2, 4, 5, 6 and 8. Refund 9 is outside the reporting dates; IDs 3 and 7 have other statuses.",
+            "NOT EXISTS checks both store_id and refund_date. IDs 1 and 2 are skipped because store 10 already has a December 1 summary. Its original count and total remain unchanged.",
+            "GROUP BY creates three groups from IDs 4, 5, 6 and 8. Store 10 on December 2 has one refund totaling 700 cents.",
+            "Store 20 on December 1 has two refunds of 100 cents each, giving count 2 and total 200. Store 30 on December 2 has one refund totaling 250.",
+            "INSERT adds these three aggregate rows. The two existing summaries are preserved, so the final table contains five rows."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Select the Minimum Dispatch Queue Prefix to Meet a Target",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "JOIN",
+            "SUM OVER",
+            "ROWS Frame",
+            "PARTITION BY",
+            "Window Functions"
+          ],
+          "intro": "Each warehouse has a positive daily dispatch target in units. Orders are processed in queue order: queued_at ascending, then order_id ascending to break ties. Order IDs and warehouse IDs in dispatch_targets are unique in their respective tables. All fields are non-NULL and every order has a positive quantity. Only Ready orders are eligible. Select the smallest prefix of eligible orders whose cumulative quantity reaches or exceeds the target. If the target cannot be reached, select all eligible orders. Orders cannot be split.",
+          "tables": [
+            {
+              "name": "dispatch_targets",
+              "headers": [
+                "warehouse_id",
+                "target_qty"
+              ],
+              "rows": [
+                [
+                  1,
+                  10
+                ],
+                [
+                  2,
+                  12
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  4,
+                  8
+                ]
+              ]
+            },
+            {
+              "name": "dispatch_orders",
+              "headers": [
+                "order_id",
+                "warehouse_id",
+                "queued_at",
+                "qty",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  "2026-12-02 09:00:00",
+                  4,
+                  "Ready"
+                ],
+                [
+                  102,
+                  1,
+                  "2026-12-02 09:10:00",
+                  3,
+                  "Ready"
+                ],
+                [
+                  103,
+                  1,
+                  "2026-12-02 09:10:00",
+                  5,
+                  "Ready"
+                ],
+                [
+                  104,
+                  1,
+                  "2026-12-02 09:20:00",
+                  2,
+                  "Ready"
+                ],
+                [
+                  105,
+                  1,
+                  "2026-12-02 08:00:00",
+                  9,
+                  "Cancelled"
+                ],
+                [
+                  201,
+                  2,
+                  "2026-12-02 09:00:00",
+                  5,
+                  "Ready"
+                ],
+                [
+                  202,
+                  2,
+                  "2026-12-02 09:15:00",
+                  6,
+                  "Ready"
+                ],
+                [
+                  203,
+                  2,
+                  "2026-12-02 09:20:00",
+                  4,
+                  "Pending"
+                ],
+                [
+                  301,
+                  3,
+                  "2026-12-02 08:00:00",
+                  4,
+                  "Ready"
+                ],
+                [
+                  302,
+                  3,
+                  "2026-12-02 08:15:00",
+                  7,
+                  "Ready"
+                ],
+                [
+                  401,
+                  4,
+                  "2026-12-02 09:00:00",
+                  2,
+                  "Pending"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Consider only Ready orders that belong to a warehouse with a dispatch target.",
+            "Use a CTE and a windowed SUM with an explicit ROWS frame to compute cumulative_qty for eligible orders separately per warehouse, ordered by queued_at and then order_id.",
+            "Keep each eligible order if the cumulative quantity before that order is strictly below the warehouse target. Include the order that first reaches or exceeds the target. Exclude later orders, even when the previous order reached the target exactly.",
+            "Return exactly warehouse_id, order_id, qty, cumulative_qty and target_qty. Sort by warehouse_id ascending, then queued_at ascending, then order_id ascending. Warehouses with no eligible orders produce no rows."
+          ],
+          "output": {
+            "headers": [
+              "warehouse_id",
+              "order_id",
+              "qty",
+              "cumulative_qty",
+              "target_qty"
+            ],
+            "rows": [
+              [
+                1,
+                101,
+                4,
+                4,
+                10
+              ],
+              [
+                1,
+                102,
+                3,
+                7,
+                10
+              ],
+              [
+                1,
+                103,
+                5,
+                12,
+                10
+              ],
+              [
+                2,
+                201,
+                5,
+                5,
+                12
+              ],
+              [
+                2,
+                202,
+                6,
+                11,
+                12
+              ],
+              [
+                3,
+                301,
+                4,
+                4,
+                4
+              ]
+            ]
+          },
+          "hint": "The running total includes the current row. Subtract the current order's qty from that total to obtain the cumulative quantity before this order. Compare that value with the target in the outer query.",
+          "solution": "WITH running AS (\n    SELECT o.warehouse_id, o.order_id, o.queued_at, o.qty, t.target_qty,\n           SUM(o.qty) OVER (\n               PARTITION BY o.warehouse_id\n               ORDER BY o.queued_at, o.order_id\n               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n           ) AS cumulative_qty\n    FROM dispatch_orders AS o\n    JOIN dispatch_targets AS t ON t.warehouse_id = o.warehouse_id\n    WHERE o.status = 'Ready'\n)\nSELECT warehouse_id, order_id, qty, cumulative_qty, target_qty\nFROM running\nWHERE cumulative_qty - qty < target_qty\nORDER BY warehouse_id ASC, queued_at ASC, order_id ASC;",
+          "steps": [
+            "First join orders to targets and exclude all non-Ready orders, so cancelled order 105 and pending orders 203 and 401 do not affect the running totals.",
+            "For warehouse 1 the ordered quantities are 4, 3, 5, 2. The cumulative quantities are 4, 7, 12, 14. Orders 102 and 103 share a timestamp, so order_id decides which comes first.",
+            "Subtracting each current quantity gives the previous totals 0, 4, 7, 12. The target is 10, so the first three orders qualify, including order 103 which crosses the target. Order 104 is excluded.",
+            "Warehouse 2 has ready quantities 5 and 6, with cumulative totals 5 and 11. Its target is 12, so both qualify even though together they fall short.",
+            "Warehouse 3 has a target of 4. Order 301 reaches it exactly; order 302 is excluded because its previous total is already 4. Warehouse 4 has no Ready orders.",
+            "The outer query retains six orders in total and sorts them in the requested queue order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
