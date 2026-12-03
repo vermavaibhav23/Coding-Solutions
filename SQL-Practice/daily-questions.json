@@ -9594,6 +9594,483 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-04",
+      "day": 18,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Classify Licenses by Renewal Urgency",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "CASE",
+            "IS NULL",
+            "Date Ranges",
+            "ORDER BY"
+          ],
+          "intro": "An IT team reviews software licenses as of December 4, 2026. Each license has a unique license_id, a non-NULL product_name and status, and an expires_on DATE which may be NULL. A NULL expiration means a perpetual license. Only Active licenses require this report.",
+          "tables": [
+            {
+              "name": "software_licenses",
+              "headers": [
+                "license_id",
+                "product_name",
+                "expires_on",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Editor",
+                  "2026-12-03",
+                  "Active"
+                ],
+                [
+                  2,
+                  "Analytics",
+                  "2026-12-04",
+                  "Active"
+                ],
+                [
+                  3,
+                  "Database",
+                  "2026-12-11",
+                  "Active"
+                ],
+                [
+                  4,
+                  "Backup",
+                  "2026-12-12",
+                  "Active"
+                ],
+                [
+                  5,
+                  "Compiler",
+                  null,
+                  "Active"
+                ],
+                [
+                  6,
+                  "Monitor",
+                  "2026-12-01",
+                  "Revoked"
+                ],
+                [
+                  7,
+                  "Designer",
+                  null,
+                  "Inactive"
+                ],
+                [
+                  8,
+                  "Testing",
+                  "2026-12-07",
+                  "Active"
+                ],
+                [
+                  9,
+                  "Scanner",
+                  "2026-11-30",
+                  "Active"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return every Active license, and no licenses with other statuses.",
+            "Use a CASE expression to assign renewal_status: 'Perpetual' for NULL expires_on; 'Expired' for dates strictly before 2026-12-04; 'Due Soon' for dates from 2026-12-04 through 2026-12-11 inclusive; and 'Valid' for later dates.",
+            "Display exactly license_id, product_name, expires_on, renewal_status.",
+            "Sort by license_id ascending. Use the fixed dates above, not the current system date."
+          ],
+          "output": {
+            "headers": [
+              "license_id",
+              "product_name",
+              "expires_on",
+              "renewal_status"
+            ],
+            "rows": [
+              [
+                1,
+                "Editor",
+                "2026-12-03",
+                "Expired"
+              ],
+              [
+                2,
+                "Analytics",
+                "2026-12-04",
+                "Due Soon"
+              ],
+              [
+                3,
+                "Database",
+                "2026-12-11",
+                "Due Soon"
+              ],
+              [
+                4,
+                "Backup",
+                "2026-12-12",
+                "Valid"
+              ],
+              [
+                5,
+                "Compiler",
+                null,
+                "Perpetual"
+              ],
+              [
+                8,
+                "Testing",
+                "2026-12-07",
+                "Due Soon"
+              ],
+              [
+                9,
+                "Scanner",
+                "2026-11-30",
+                "Expired"
+              ]
+            ]
+          },
+          "hint": "Filter Active rows in WHERE. In CASE, handle NULL first, then test the expired boundary, then the inclusive due-soon upper boundary; ELSE handles the remaining dates.",
+          "solution": "SELECT license_id, product_name, expires_on,\n       CASE\n           WHEN expires_on IS NULL THEN 'Perpetual'\n           WHEN expires_on < '2026-12-04' THEN 'Expired'\n           WHEN expires_on <= '2026-12-11' THEN 'Due Soon'\n           ELSE 'Valid'\n       END AS renewal_status\nFROM software_licenses\nWHERE status = 'Active'\nORDER BY license_id ASC;",
+          "steps": [
+            "WHERE removes licenses 6 and 7 because they are not Active. Seven licenses remain.",
+            "CASE evaluates conditions from top to bottom and returns the first matching label. License 5 has a NULL expiration, so it is Perpetual.",
+            "Licenses 1 and 9 expire before December 4 and are Expired.",
+            "Licenses 2, 3 and 8 expire between December 4 and December 11 inclusive. License 2 expires exactly on the review date, and license 3 is exactly on the upper boundary; both are Due Soon.",
+            "License 4 expires on December 12, so none of the earlier conditions match and ELSE labels it Valid.",
+            "Return all seven classified rows in license_id order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Mutual Follows Without Blocks",
+          "difficulty": "Medium",
+          "topics": [
+            "Self JOIN",
+            "NOT EXISTS",
+            "Correlated Subquery",
+            "OR",
+            "Avoiding Duplicate Pairs",
+            "ORDER BY"
+          ],
+          "intro": "A social platform wants to identify mutual connections. Each follows row represents a directed relationship from follower_id to followed_id. The pair (follower_id, followed_id) is unique; a follow is eligible only when status = 'Active'. Each user_blocks row represents a directed block from blocker_id to blocked_id; all listed blocks are currently active. IDs are non-NULL integers.",
+          "tables": [
+            {
+              "name": "follows",
+              "headers": [
+                "follower_id",
+                "followed_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  2,
+                  "Active"
+                ],
+                [
+                  2,
+                  1,
+                  "Active"
+                ],
+                [
+                  1,
+                  3,
+                  "Active"
+                ],
+                [
+                  3,
+                  1,
+                  "Active"
+                ],
+                [
+                  1,
+                  4,
+                  "Active"
+                ],
+                [
+                  4,
+                  1,
+                  "Pending"
+                ],
+                [
+                  2,
+                  3,
+                  "Active"
+                ],
+                [
+                  3,
+                  2,
+                  "Active"
+                ],
+                [
+                  2,
+                  4,
+                  "Active"
+                ],
+                [
+                  4,
+                  2,
+                  "Active"
+                ],
+                [
+                  3,
+                  4,
+                  "Active"
+                ],
+                [
+                  4,
+                  3,
+                  "Active"
+                ],
+                [
+                  4,
+                  5,
+                  "Active"
+                ],
+                [
+                  5,
+                  4,
+                  "Active"
+                ],
+                [
+                  5,
+                  1,
+                  "Active"
+                ]
+              ]
+            },
+            {
+              "name": "user_blocks",
+              "headers": [
+                "blocker_id",
+                "blocked_id"
+              ],
+              "rows": [
+                [
+                  3,
+                  1
+                ],
+                [
+                  2,
+                  4
+                ],
+                [
+                  5,
+                  2
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use a self JOIN on follows to find pairs where both users actively follow each other. Both directed rows must have status = 'Active'.",
+            "Exclude any pair if either user has blocked the other, regardless of which direction the block is recorded. Use NOT EXISTS to check user_blocks.",
+            "Return exactly user_id_1 and user_id_2. Each pair must appear once, with user_id_1 strictly less than user_id_2; never return self-pairs.",
+            "Sort by user_id_1 ascending, then user_id_2 ascending."
+          ],
+          "output": {
+            "headers": [
+              "user_id_1",
+              "user_id_2"
+            ],
+            "rows": [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                4,
+                5
+              ]
+            ]
+          },
+          "hint": "Match a follow to its reverse by swapping follower_id and followed_id in the JOIN. Keep only the lower-to-higher ID direction, then check for both possible block directions inside NOT EXISTS.",
+          "solution": "SELECT a.follower_id AS user_id_1, a.followed_id AS user_id_2\nFROM follows AS a\nJOIN follows AS b\n  ON b.follower_id = a.followed_id\n AND b.followed_id = a.follower_id\nWHERE a.status = 'Active'\n  AND b.status = 'Active'\n  AND a.follower_id < a.followed_id\n  AND NOT EXISTS (\n      SELECT 1\n      FROM user_blocks AS x\n      WHERE (x.blocker_id = a.follower_id AND x.blocked_id = a.followed_id)\n         OR (x.blocker_id = a.followed_id AND x.blocked_id = a.follower_id)\n  )\nORDER BY user_id_1 ASC, user_id_2 ASC;",
+          "steps": [
+            "The self JOIN matches each directed follow to its reverse. User 5 follows user 1 but user 1 does not follow user 5, so that relationship cannot qualify.",
+            "Both directions must be Active. Pair (1,4) fails because 4 follows 1 with Pending status.",
+            "The smaller-ID rule removes reversed duplicates. At this point the candidates are (1,2), (1,3), (2,3), (2,4), (3,4) and (4,5).",
+            "NOT EXISTS removes (1,3) because 3 has blocked 1 and removes (2,4) because 2 has blocked 4. The unrelated block from 5 to 2 does not affect any remaining pair.",
+            "Return the four remaining pairs, sorted by the two user IDs."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Compare First and Last Approved Account Balances",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "FIRST_VALUE",
+            "LAST_VALUE",
+            "Window Functions",
+            "PARTITION BY",
+            "ROWS Frame",
+            "DISTINCT"
+          ],
+          "intro": "A financial reporting team compares the first and last approved balance snapshots for each account. Each snapshot_id is unique. All columns are non-NULL, balances are integer cents, and recorded_at is a DATETIME. Order snapshots chronologically by recorded_at and use snapshot_id ascending to break timestamp ties. Only Approved snapshots belong to the comparison.",
+          "tables": [
+            {
+              "name": "balance_snapshots",
+              "headers": [
+                "snapshot_id",
+                "account_id",
+                "recorded_at",
+                "balance_cents",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-01 09:00:00",
+                  1000,
+                  "Approved"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-02 09:00:00",
+                  1300,
+                  "Approved"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-02 09:00:00",
+                  1200,
+                  "Approved"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-03 09:00:00",
+                  5000,
+                  "Rejected"
+                ],
+                [
+                  5,
+                  20,
+                  "2026-12-01 08:00:00",
+                  900,
+                  "Pending"
+                ],
+                [
+                  6,
+                  20,
+                  "2026-12-01 10:00:00",
+                  1500,
+                  "Approved"
+                ],
+                [
+                  7,
+                  20,
+                  "2026-12-03 10:00:00",
+                  1000,
+                  "Approved"
+                ],
+                [
+                  8,
+                  30,
+                  "2026-12-02 08:00:00",
+                  700,
+                  "Approved"
+                ],
+                [
+                  9,
+                  40,
+                  "2026-12-02 12:00:00",
+                  400,
+                  "Rejected"
+                ],
+                [
+                  10,
+                  50,
+                  "2026-12-01 07:00:00",
+                  200,
+                  "Approved"
+                ],
+                [
+                  11,
+                  50,
+                  "2026-12-03 07:00:00",
+                  200,
+                  "Approved"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Filter to Approved snapshots before computing window functions.",
+            "Use a CTE with FIRST_VALUE(balance_cents) and LAST_VALUE(balance_cents) partitioned by account_id, ordered by recorded_at ascending and snapshot_id ascending. Specify an explicit ROWS frame covering the entire account partition for both functions.",
+            "Return exactly one row per account with at least one Approved snapshot, including accounts with one snapshot or no balance change. Display exactly account_id, first_balance_cents, last_balance_cents and balance_change_cents (last minus first).",
+            "Use DISTINCT in the outer query to remove repeated account-level results. Sort by balance_change_cents descending, then account_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "account_id",
+              "first_balance_cents",
+              "last_balance_cents",
+              "balance_change_cents"
+            ],
+            "rows": [
+              [
+                10,
+                1000,
+                1200,
+                200
+              ],
+              [
+                30,
+                700,
+                700,
+                0
+              ],
+              [
+                50,
+                200,
+                200,
+                0
+              ],
+              [
+                20,
+                1500,
+                1000,
+                -500
+              ]
+            ]
+          },
+          "hint": "With ORDER BY, LAST_VALUE's default frame may end at the current row rather than the last row of the account. Use ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING to make every row see the entire account.",
+          "solution": "WITH endpoints AS (\n    SELECT account_id,\n           FIRST_VALUE(balance_cents) OVER (\n               PARTITION BY account_id\n               ORDER BY recorded_at, snapshot_id\n               ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\n           ) AS first_balance_cents,\n           LAST_VALUE(balance_cents) OVER (\n               PARTITION BY account_id\n               ORDER BY recorded_at, snapshot_id\n               ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\n           ) AS last_balance_cents\n    FROM balance_snapshots\n    WHERE status = 'Approved'\n)\nSELECT DISTINCT account_id, first_balance_cents, last_balance_cents,\n       last_balance_cents - first_balance_cents AS balance_change_cents\nFROM endpoints\nORDER BY balance_change_cents DESC, account_id ASC;",
+          "steps": [
+            "WHERE excludes snapshots 4, 5 and 9 before either window function runs. Account 40 has no Approved snapshots and disappears entirely.",
+            "Account 10 has balances 1000, 1300, 1200 in chronological order. Snapshots 2 and 3 share a timestamp; the larger snapshot_id comes last, so the last balance is 1200, not 1300 or the rejected 5000.",
+            "The explicit full-partition frame makes FIRST_VALUE and LAST_VALUE return 1000 and 1200 on each of account 10's three rows. The difference is +200 cents.",
+            "Account 20 starts at 1500 and ends at 1000, so its change is -500. Account 30 has one Approved snapshot of 700, so both endpoints are 700. Account 50 starts and ends at 200, so its change is also zero.",
+            "The outer SELECT DISTINCT collapses repeated endpoint results into one row per account. Sorting by change descending places account 10 first, accounts 30 and 50 next in ID order, and account 20 last."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
