@@ -10071,6 +10071,454 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-05",
+      "day": 19,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Invoices With Unpriced Line Items",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "GROUP BY",
+            "HAVING",
+            "COUNT",
+            "NULL Handling",
+            "ORDER BY"
+          ],
+          "intro": "A billing system stores invoice line items. Each line_id is unique, invoice_id is a non-NULL integer, and unit_price is a nullable nonnegative DECIMAL. A NULL price means pricing has not been entered; a price of zero is valid. Audit only invoices represented in invoice_lines.",
+          "tables": [
+            {
+              "name": "invoice_lines",
+              "headers": [
+                "line_id",
+                "invoice_id",
+                "unit_price"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  200
+                ],
+                [
+                  2,
+                  101,
+                  null
+                ],
+                [
+                  3,
+                  101,
+                  0
+                ],
+                [
+                  4,
+                  102,
+                  50
+                ],
+                [
+                  5,
+                  102,
+                  80
+                ],
+                [
+                  6,
+                  103,
+                  null
+                ],
+                [
+                  7,
+                  103,
+                  null
+                ],
+                [
+                  8,
+                  104,
+                  0
+                ],
+                [
+                  9,
+                  105,
+                  null
+                ],
+                [
+                  10,
+                  105,
+                  120
+                ],
+                [
+                  11,
+                  106,
+                  40
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Group line items by invoice_id.",
+            "Return only invoices having at least one NULL unit_price. A zero price must not count as missing.",
+            "Display exactly invoice_id, total_lines (all line items), priced_lines (non-NULL prices), missing_prices (NULL prices). Use COUNT(*) and COUNT(unit_price) to calculate these counts.",
+            "Sort by missing_prices descending, then invoice_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "invoice_id",
+              "total_lines",
+              "priced_lines",
+              "missing_prices"
+            ],
+            "rows": [
+              [
+                103,
+                2,
+                0,
+                2
+              ],
+              [
+                101,
+                3,
+                2,
+                1
+              ],
+              [
+                105,
+                2,
+                1,
+                1
+              ]
+            ]
+          },
+          "hint": "COUNT(*) counts every row, while COUNT(column) ignores NULL values but includes zero. Subtract the two counts and use HAVING to filter grouped results.",
+          "solution": "SELECT invoice_id,\n       COUNT(*) AS total_lines,\n       COUNT(unit_price) AS priced_lines,\n       COUNT(*) - COUNT(unit_price) AS missing_prices\nFROM invoice_lines\nGROUP BY invoice_id\nHAVING COUNT(*) > COUNT(unit_price)\nORDER BY missing_prices DESC, invoice_id ASC;",
+          "steps": [
+            "GROUP BY puts the three lines of invoice 101 together. COUNT(*) is 3. COUNT(unit_price) is 2 because 200 and 0 are both non-NULL. The missing count is 3 - 2 = 1.",
+            "Invoice 102 has 2 lines and 2 known prices. Invoice 104 has one known price of zero, and invoice 106 has one known price of 40. Each has zero missing prices.",
+            "Invoice 103 has two NULL prices. COUNT(*) is 2 but COUNT(unit_price) is 0, so missing_prices is 2.",
+            "Invoice 105 has two lines and one known price, giving one missing price.",
+            "HAVING retains invoices 101, 103 and 105. ORDER BY places invoice 103 first because it has two missing prices, then 101 and 105 in ascending invoice ID order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Successful Logins Shortly After a Failed Attempt",
+          "difficulty": "Medium",
+          "topics": [
+            "SELECT",
+            "Correlated Subquery",
+            "EXISTS",
+            "DATE_ADD",
+            "DATETIME",
+            "ORDER BY"
+          ],
+          "intro": "A security analyst wants to find successful logins preceded by a recent failed login by the same user. Each event_id is unique. All fields are non-NULL, event_time is a DATETIME and outcome is either Failed or Success. Event IDs do not determine chronological order.",
+          "tables": [
+            {
+              "name": "login_events",
+              "headers": [
+                "event_id",
+                "user_id",
+                "event_time",
+                "outcome"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-01 09:00:00",
+                  "Failed"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-01 09:03:00",
+                  "Failed"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-01 09:05:00",
+                  "Success"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-01 09:13:00",
+                  "Success"
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-01 09:13:01",
+                  "Success"
+                ],
+                [
+                  6,
+                  20,
+                  "2026-12-01 09:04:00",
+                  "Success"
+                ],
+                [
+                  7,
+                  20,
+                  "2026-12-01 09:20:00",
+                  "Failed"
+                ],
+                [
+                  8,
+                  20,
+                  "2026-12-01 09:20:00",
+                  "Success"
+                ],
+                [
+                  9,
+                  20,
+                  "2026-12-01 09:20:01",
+                  "Success"
+                ],
+                [
+                  10,
+                  30,
+                  "2026-12-01 09:01:00",
+                  "Failed"
+                ],
+                [
+                  11,
+                  40,
+                  "2026-12-01 09:02:00",
+                  "Success"
+                ],
+                [
+                  12,
+                  30,
+                  "2026-12-01 09:11:00",
+                  "Success"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return Success events for which at least one Failed event by the same user occurred strictly earlier and no more than 10 minutes before the success.",
+            "A failure exactly 10 minutes earlier qualifies; a failure at the exact same timestamp does not. Compare full timestamps, including seconds.",
+            "Use a correlated EXISTS subquery. Each qualifying success must appear once, even when several failures qualify. An intervening success does not invalidate a failure.",
+            "Display exactly event_id, user_id, event_time. Sort by event_time ascending, then event_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "event_id",
+              "user_id",
+              "event_time"
+            ],
+            "rows": [
+              [
+                3,
+                10,
+                "2026-12-01 09:05:00"
+              ],
+              [
+                12,
+                30,
+                "2026-12-01 09:11:00"
+              ],
+              [
+                4,
+                10,
+                "2026-12-01 09:13:00"
+              ],
+              [
+                9,
+                20,
+                "2026-12-01 09:20:01"
+              ]
+            ]
+          },
+          "hint": "For each successful event s, use EXISTS to look for a failed event f with the same user_id, f.event_time < s.event_time, and s.event_time <= DATE_ADD(f.event_time, INTERVAL 10 MINUTE).",
+          "solution": "SELECT s.event_id, s.user_id, s.event_time\nFROM login_events AS s\nWHERE s.outcome = 'Success'\n  AND EXISTS (\n      SELECT 1\n      FROM login_events AS f\n      WHERE f.user_id = s.user_id\n        AND f.outcome = 'Failed'\n        AND f.event_time < s.event_time\n        AND s.event_time <= DATE_ADD(f.event_time, INTERVAL 10 MINUTE)\n  )\nORDER BY s.event_time ASC, s.event_id ASC;",
+          "steps": [
+            "The outer WHERE considers only Success events. For each one, EXISTS checks Failed events belonging to its own user.",
+            "Event 3 at 09:05 matches both failures for user 10 at 09:00 and 09:03. EXISTS returns true once, so event 3 appears only once.",
+            "Event 4 at 09:13 is exactly 10 minutes after the 09:03 failure and qualifies. Event 5 at 09:13:01 is 10 minutes and one second after it, so it does not qualify.",
+            "Event 6 has no earlier failure by user 20. Event 8 shares the timestamp of that user's failure, so it fails the strictly-earlier condition. Event 9 is one second later and qualifies.",
+            "Event 11 has no failure by user 40; other users' failures cannot match. Event 12 is exactly 10 minutes after user 30's failure and qualifies.",
+            "Sort the four qualifying events by timestamp, giving event IDs 3, 12, 4 and 9."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Identify High Percentile Scores Within Each Region",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "CUME_DIST",
+            "PARTITION BY",
+            "Window Functions",
+            "ROUND",
+            "WHERE"
+          ],
+          "intro": "A quality team compares completed assessments within each region. Each agent has one assessment, agent_id is unique, and all fields are non-NULL. Score is an integer. Define an agent's cumulative percentile as 100 times the fraction of completed assessments in their region whose score is less than or equal to their own. Tied scores must receive the same percentile.",
+          "tables": [
+            {
+              "name": "agent_assessments",
+              "headers": [
+                "agent_id",
+                "region",
+                "score",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  "East",
+                  60,
+                  "Completed"
+                ],
+                [
+                  2,
+                  "East",
+                  80,
+                  "Completed"
+                ],
+                [
+                  3,
+                  "East",
+                  80,
+                  "Completed"
+                ],
+                [
+                  4,
+                  "East",
+                  100,
+                  "Completed"
+                ],
+                [
+                  5,
+                  "East",
+                  110,
+                  "Draft"
+                ],
+                [
+                  6,
+                  "West",
+                  50,
+                  "Completed"
+                ],
+                [
+                  7,
+                  "West",
+                  70,
+                  "Completed"
+                ],
+                [
+                  8,
+                  "West",
+                  90,
+                  "Completed"
+                ],
+                [
+                  9,
+                  "West",
+                  90,
+                  "Completed"
+                ],
+                [
+                  10,
+                  "West",
+                  100,
+                  "Completed"
+                ],
+                [
+                  11,
+                  "North",
+                  40,
+                  "Completed"
+                ],
+                [
+                  12,
+                  "South",
+                  99,
+                  "Draft"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Exclude non-Completed assessments before computing percentiles.",
+            "Use a CTE with CUME_DIST() partitioned by region and ordered by score ascending. Do not add agent_id to the window ORDER BY because tied scores must share a percentile.",
+            "Keep agents with an unrounded cumulative percentile of at least 75. Include ties and regions with only one completed assessment.",
+            "Display exactly region, agent_id, score, percentile (cumulative percentile from 0 to 100, rounded to two decimal places).",
+            "Sort by region ascending, score descending, then agent_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "region",
+              "agent_id",
+              "score",
+              "percentile"
+            ],
+            "rows": [
+              [
+                "East",
+                4,
+                100,
+                100
+              ],
+              [
+                "East",
+                2,
+                80,
+                75
+              ],
+              [
+                "East",
+                3,
+                80,
+                75
+              ],
+              [
+                "North",
+                11,
+                40,
+                100
+              ],
+              [
+                "West",
+                10,
+                100,
+                100
+              ],
+              [
+                "West",
+                8,
+                90,
+                80
+              ],
+              [
+                "West",
+                9,
+                90,
+                80
+              ]
+            ]
+          },
+          "hint": "CUME_DIST() gives the fraction of partition rows up to and including every row tied with the current score. Calculate it in a CTE, then filter the resulting fraction in an outer query.",
+          "solution": "WITH ranked AS (\n    SELECT region, agent_id, score,\n           CUME_DIST() OVER (\n               PARTITION BY region ORDER BY score ASC\n           ) AS cumulative_fraction\n    FROM agent_assessments\n    WHERE status = 'Completed'\n)\nSELECT region, agent_id, score,\n       ROUND(cumulative_fraction * 100, 2) AS percentile\nFROM ranked\nWHERE cumulative_fraction >= 0.75\nORDER BY region ASC, score DESC, agent_id ASC;",
+          "steps": [
+            "Filter out Draft assessments 5 and 12. South has no completed assessments, so it does not appear.",
+            "East has four scores in ascending order: 60, 80, 80, 100. For score 60, one of four scores is less than or equal to it, so the cumulative fraction is 1/4 = 0.25.",
+            "For both East agents scoring 80, three of four scores are less than or equal to 80. Both get 3/4 = 0.75. The score 100 gets 4/4 = 1.00.",
+            "West has five scores: 50, 70, 90, 90, 100. Their cumulative fractions are 1/5, 2/5, 4/5, 4/5 and 5/5. Both agents scoring 90 get 0.80.",
+            "North has one completed assessment. Its cumulative fraction is 1/1 = 1.00, so the agent qualifies even with score 40.",
+            "The outer WHERE keeps fractions >= 0.75. Multiply by 100 and round to two decimal places only for display. Sort by region, descending score and ascending agent ID, giving seven rows."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
