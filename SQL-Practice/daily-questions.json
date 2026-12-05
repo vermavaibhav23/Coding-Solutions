@@ -10519,6 +10519,453 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-06",
+      "day": 20,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Count Monthly Active Users Across Platforms",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "GROUP BY",
+            "COUNT DISTINCT",
+            "CASE",
+            "HAVING",
+            "ORDER BY"
+          ],
+          "intro": "A product team tracks app activity in app_events. Each event_id is unique, all fields are non-NULL, event_date is a DATE, and platform is either Web, Android or iOS. A user may generate multiple events on the same or different platforms, and may appear in different regions. Count a user once per region for overall activity and once per region/platform for platform activity.",
+          "tables": [
+            {
+              "name": "app_events",
+              "headers": [
+                "event_id",
+                "user_id",
+                "region",
+                "platform",
+                "event_date"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "East",
+                  "Web",
+                  "2026-11-01"
+                ],
+                [
+                  2,
+                  10,
+                  "East",
+                  "Web",
+                  "2026-11-02"
+                ],
+                [
+                  3,
+                  10,
+                  "East",
+                  "Android",
+                  "2026-11-05"
+                ],
+                [
+                  4,
+                  11,
+                  "East",
+                  "iOS",
+                  "2026-11-06"
+                ],
+                [
+                  5,
+                  12,
+                  "East",
+                  "Web",
+                  "2026-11-30"
+                ],
+                [
+                  6,
+                  13,
+                  "East",
+                  "Android",
+                  "2026-12-01"
+                ],
+                [
+                  7,
+                  20,
+                  "West",
+                  "Android",
+                  "2026-11-07"
+                ],
+                [
+                  8,
+                  20,
+                  "West",
+                  "iOS",
+                  "2026-11-08"
+                ],
+                [
+                  9,
+                  21,
+                  "West",
+                  "Android",
+                  "2026-11-09"
+                ],
+                [
+                  10,
+                  22,
+                  "West",
+                  "Web",
+                  "2026-10-31"
+                ],
+                [
+                  11,
+                  30,
+                  "North",
+                  "Web",
+                  "2026-11-02"
+                ],
+                [
+                  12,
+                  30,
+                  "North",
+                  "iOS",
+                  "2026-11-04"
+                ],
+                [
+                  13,
+                  10,
+                  "West",
+                  "Web",
+                  "2026-11-15"
+                ],
+                [
+                  14,
+                  21,
+                  "West",
+                  "Android",
+                  "2026-11-20"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use events from November 2026 only, including November 1 and November 30.",
+            "Group by region and count distinct user_id values overall and separately for Web, Android and iOS. A user on multiple platforms contributes to each of those platform counts but only once to the overall count.",
+            "Keep regions with at least two distinct active users during November. Display exactly region, active_users, web_users, android_users, ios_users.",
+            "Sort by active_users descending, then region ascending."
+          ],
+          "output": {
+            "headers": [
+              "region",
+              "active_users",
+              "web_users",
+              "android_users",
+              "ios_users"
+            ],
+            "rows": [
+              [
+                "East",
+                3,
+                2,
+                1,
+                1
+              ],
+              [
+                "West",
+                3,
+                1,
+                2,
+                1
+              ]
+            ]
+          },
+          "hint": "COUNT(DISTINCT CASE WHEN platform = 'Web' THEN user_id END) counts unique Web users while ignoring NULL values produced for other platforms. Repeat for the other platforms and use HAVING for the overall threshold.",
+          "solution": "SELECT region,\n       COUNT(DISTINCT user_id) AS active_users,\n       COUNT(DISTINCT CASE WHEN platform = 'Web' THEN user_id END) AS web_users,\n       COUNT(DISTINCT CASE WHEN platform = 'Android' THEN user_id END) AS android_users,\n       COUNT(DISTINCT CASE WHEN platform = 'iOS' THEN user_id END) AS ios_users\nFROM app_events\nWHERE event_date >= '2026-11-01'\n  AND event_date < '2026-12-01'\nGROUP BY region\nHAVING COUNT(DISTINCT user_id) >= 2\nORDER BY active_users DESC, region ASC;",
+          "steps": [
+            "WHERE excludes events 6 and 10 because their dates fall outside November. November 1 and November 30 remain included.",
+            "East has users 10, 11 and 12, so active_users is 3. Web has users 10 and 12; Android has user 10; iOS has user 11. Repeated Web events for user 10 do not increase the count.",
+            "West has users 10, 20 and 21, so active_users is 3. Web has user 10; Android has users 20 and 21; iOS has user 20. User 21's repeated Android events are counted once.",
+            "North has two events but both belong to user 30. Its overall distinct count is 1, so HAVING removes North.",
+            "East and West both have three active users. The tie is resolved by region ascending: East, then West. Platform counts can sum to more than active_users because users can use multiple platforms."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Credit Loyalty Rewards With an Atomic Upsert",
+          "difficulty": "Medium",
+          "topics": [
+            "INSERT",
+            "ON DUPLICATE KEY UPDATE",
+            "PRIMARY KEY",
+            "Arithmetic Expressions",
+            "DML"
+          ],
+          "intro": "A loyalty service awards 50 points and records one additional reward for each eligible user. The loyalty_accounts table has user_id INT PRIMARY KEY, points INT NOT NULL and reward_count INT NOT NULL. There are no other unique constraints. A user may already have an account or may need a new one. This is a single execution of the reward batch; re-running it would award points again.",
+          "tables": [
+            {
+              "name": "loyalty_accounts",
+              "headers": [
+                "user_id",
+                "points",
+                "reward_count"
+              ],
+              "rows": [
+                [
+                  10,
+                  120,
+                  3
+                ],
+                [
+                  20,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  75,
+                  2
+                ],
+                [
+                  50,
+                  400,
+                  8
+                ]
+              ]
+            },
+            {
+              "name": "Eligible users for this batch",
+              "headers": [
+                "user_id"
+              ],
+              "rows": [
+                [
+                  10
+                ],
+                [
+                  20
+                ],
+                [
+                  40
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write one multi-row INSERT statement with ON DUPLICATE KEY UPDATE to credit users 10, 20 and 40.",
+            "For a new user, insert points = 50 and reward_count = 1. For an existing user, add 50 to their current points and add 1 to their current reward_count. Do not overwrite their existing balances.",
+            "Do not change any other accounts. Assume the batch is executed exactly once.",
+            "The expected output shows the entire loyalty_accounts table after the statement, ordered by user_id for illustration. No separate SELECT is required."
+          ],
+          "output": {
+            "headers": [
+              "user_id",
+              "points",
+              "reward_count"
+            ],
+            "rows": [
+              [
+                10,
+                170,
+                4
+              ],
+              [
+                20,
+                50,
+                1
+              ],
+              [
+                30,
+                75,
+                2
+              ],
+              [
+                40,
+                50,
+                1
+              ],
+              [
+                50,
+                400,
+                8
+              ]
+            ]
+          },
+          "hint": "Use VALUES to provide three candidate rows. When user_id conflicts with the primary key, ON DUPLICATE KEY UPDATE can add 50 and 1 directly to the existing column values.",
+          "solution": "INSERT INTO loyalty_accounts (user_id, points, reward_count)\nVALUES (10, 50, 1), (20, 50, 1), (40, 50, 1)\nON DUPLICATE KEY UPDATE\n    points = points + 50,\n    reward_count = reward_count + 1;",
+          "steps": [
+            "The INSERT proposes three rows, each carrying 50 points and one reward.",
+            "User 10 already exists, so its primary key conflicts. The UPDATE branch adds 50 to 120 and 1 to 3, producing 170 points and 4 rewards.",
+            "User 20 also exists, even though both counters are zero. Its existing row is updated to 50 points and 1 reward.",
+            "User 40 does not exist. No primary key conflict occurs, so MySQL inserts the proposed row with 50 points and 1 reward.",
+            "Users 30 and 50 were not included in the VALUES list and remain unchanged. The table contains five accounts after the statement. This is an upsert, not an idempotent reward transaction: running it twice would credit the same batch twice."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Pivot the First Three Delivery Attempts per Shipment",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "ROW_NUMBER",
+            "PARTITION BY",
+            "Window Functions",
+            "CASE",
+            "MAX",
+            "Conditional Aggregation",
+            "GROUP BY"
+          ],
+          "intro": "A delivery service records attempts in delivery_attempts. attempt_id is a unique integer, attempted_at is a DATETIME, and all fields are non-NULL. outcome is Delivered, Failed, or Cancelled. Cancelled attempts do not count toward the attempt sequence. For each shipment with at least one non-cancelled attempt, show the outcomes of its first three counted attempts in separate columns.",
+          "tables": [
+            {
+              "name": "delivery_attempts",
+              "headers": [
+                "attempt_id",
+                "shipment_id",
+                "attempted_at",
+                "outcome"
+              ],
+              "rows": [
+                [
+                  1,
+                  100,
+                  "2026-12-01 08:00:00",
+                  "Cancelled"
+                ],
+                [
+                  2,
+                  100,
+                  "2026-12-01 09:00:00",
+                  "Failed"
+                ],
+                [
+                  3,
+                  100,
+                  "2026-12-01 09:00:00",
+                  "Delivered"
+                ],
+                [
+                  4,
+                  100,
+                  "2026-12-02 10:00:00",
+                  "Failed"
+                ],
+                [
+                  5,
+                  100,
+                  "2026-12-03 10:00:00",
+                  "Delivered"
+                ],
+                [
+                  6,
+                  200,
+                  "2026-12-01 10:00:00",
+                  "Delivered"
+                ],
+                [
+                  7,
+                  200,
+                  "2026-12-02 10:00:00",
+                  "Cancelled"
+                ],
+                [
+                  8,
+                  300,
+                  "2026-12-02 08:00:00",
+                  "Delivered"
+                ],
+                [
+                  9,
+                  300,
+                  "2026-12-01 08:00:00",
+                  "Failed"
+                ],
+                [
+                  10,
+                  400,
+                  "2026-12-01 11:00:00",
+                  "Cancelled"
+                ],
+                [
+                  11,
+                  500,
+                  "2026-12-01 12:00:00",
+                  "Failed"
+                ],
+                [
+                  12,
+                  500,
+                  "2026-12-02 12:00:00",
+                  "Failed"
+                ],
+                [
+                  13,
+                  500,
+                  "2026-12-03 12:00:00",
+                  "Delivered"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Exclude Cancelled attempts before ranking. Rank all remaining attempts per shipment by attempted_at ascending, breaking ties by attempt_id ascending.",
+            "Use a CTE and ROW_NUMBER() to assign sequence numbers. Return one row per shipment with at least one counted attempt.",
+            "Use conditional aggregation to display exactly shipment_id, first_outcome, second_outcome, third_outcome. If the corresponding attempt does not exist, return SQL NULL. Do not count attempts beyond the third in these columns.",
+            "Do not stop counting after a Delivered outcome: the input may contain subsequent attempts. Sort by shipment_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "shipment_id",
+              "first_outcome",
+              "second_outcome",
+              "third_outcome"
+            ],
+            "rows": [
+              [
+                100,
+                "Failed",
+                "Delivered",
+                "Failed"
+              ],
+              [
+                200,
+                "Delivered",
+                null,
+                null
+              ],
+              [
+                300,
+                "Failed",
+                "Delivered",
+                null
+              ],
+              [
+                500,
+                "Failed",
+                "Failed",
+                "Delivered"
+              ]
+            ]
+          },
+          "hint": "Filter Cancelled rows inside the CTE, then assign ROW_NUMBER() per shipment. In the outer query, MAX(CASE WHEN rn = 1 THEN outcome END) picks the first outcome; repeat for 2 and 3. MAX ignores NULL and each rank has at most one matching row.",
+          "solution": "WITH numbered AS (\n    SELECT shipment_id, outcome,\n           ROW_NUMBER() OVER (\n               PARTITION BY shipment_id\n               ORDER BY attempted_at ASC, attempt_id ASC\n           ) AS rn\n    FROM delivery_attempts\n    WHERE outcome <> 'Cancelled'\n)\nSELECT shipment_id,\n       MAX(CASE WHEN rn = 1 THEN outcome END) AS first_outcome,\n       MAX(CASE WHEN rn = 2 THEN outcome END) AS second_outcome,\n       MAX(CASE WHEN rn = 3 THEN outcome END) AS third_outcome\nFROM numbered\nGROUP BY shipment_id\nORDER BY shipment_id ASC;",
+          "steps": [
+            "The CTE removes cancelled attempts 1, 7 and 10. Shipment 400 has no rows left and therefore does not appear.",
+            "For shipment 100, attempts 2 and 3 have the same timestamp, so attempt_id puts 2 first. The ordered counted attempt IDs are 2, 3, 4 and 5. Their row numbers are 1, 2, 3 and 4.",
+            "GROUP BY makes one group for shipment 100. The first CASE returns Failed only for rank 1 and NULL for all other rows. MAX picks Failed. The other two CASE expressions pick Delivered and Failed. Rank 4 matches none of them.",
+            "Shipment 200 has only one counted attempt, Delivered. All CASE values for ranks 2 and 3 are NULL, so their MAX results are also NULL.",
+            "Shipment 300 has attempt 9 before attempt 8 chronologically, even though its ID is larger. Its first two outcomes are Failed and Delivered; the third is NULL.",
+            "Shipment 500 has three counted outcomes: Failed, Failed, Delivered. The final ORDER BY produces shipments 100, 200, 300 and 500."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
