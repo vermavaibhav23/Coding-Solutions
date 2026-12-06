@@ -10966,6 +10966,509 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-07",
+      "day": 21,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Count Server Errors by API Service",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "SUBSTRING_INDEX",
+            "GROUP BY",
+            "HAVING",
+            "COUNT",
+            "ORDER BY"
+          ],
+          "intro": "An API gateway stores request logs in api_logs. Each log_id is unique, status_code is an integer, and request_path is a non-NULL path starting with a slash followed by a nonempty service name, such as /billing/invoices or /billing. The service name is the first path segment; service names are lowercase. Count server errors (HTTP status codes 500 through 599 inclusive) by service during the given day.",
+          "tables": [
+            {
+              "name": "api_logs",
+              "headers": [
+                "log_id",
+                "request_path",
+                "status_code",
+                "logged_at"
+              ],
+              "rows": [
+                [
+                  1,
+                  "/billing/invoices",
+                  500,
+                  "2026-12-06 00:00:00"
+                ],
+                [
+                  2,
+                  "/billing",
+                  503,
+                  "2026-12-06 09:00:00"
+                ],
+                [
+                  3,
+                  "/billing/refunds",
+                  404,
+                  "2026-12-06 10:00:00"
+                ],
+                [
+                  4,
+                  "/billing/payments",
+                  599,
+                  "2026-12-06 23:59:59"
+                ],
+                [
+                  5,
+                  "/auth/login",
+                  502,
+                  "2026-12-06 08:00:00"
+                ],
+                [
+                  6,
+                  "/auth/token",
+                  500,
+                  "2026-12-06 09:00:00"
+                ],
+                [
+                  7,
+                  "/auth/login",
+                  500,
+                  "2026-12-07 00:00:00"
+                ],
+                [
+                  8,
+                  "/search/query",
+                  501,
+                  "2026-12-06 12:00:00"
+                ],
+                [
+                  9,
+                  "/search/query",
+                  499,
+                  "2026-12-06 13:00:00"
+                ],
+                [
+                  10,
+                  "/catalog/items",
+                  500,
+                  "2026-12-05 23:59:59"
+                ],
+                [
+                  11,
+                  "/auth/token",
+                  200,
+                  "2026-12-06 13:00:00"
+                ],
+                [
+                  12,
+                  "/cart/items",
+                  500,
+                  "2026-12-06 12:30:00"
+                ],
+                [
+                  13,
+                  "/cart",
+                  504,
+                  "2026-12-06 13:30:00"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use only logs from December 6, 2026 (logged_at is a DATETIME) and HTTP status codes from 500 to 599 inclusive.",
+            "Extract the first path segment without its leading slash; /billing and /billing/invoices both belong to billing.",
+            "Return exactly service_name and error_count for services with at least two matching error logs. Count each matching log once.",
+            "Sort by error_count descending, then service_name ascending."
+          ],
+          "output": {
+            "headers": [
+              "service_name",
+              "error_count"
+            ],
+            "rows": [
+              [
+                "billing",
+                3
+              ],
+              [
+                "auth",
+                2
+              ],
+              [
+                "cart",
+                2
+              ]
+            ]
+          },
+          "hint": "SUBSTRING_INDEX(request_path, '/', 2) returns the first two slash-separated parts (including the empty part before the leading slash). Apply SUBSTRING_INDEX again with -1 to keep only the service name.",
+          "solution": "SELECT SUBSTRING_INDEX(SUBSTRING_INDEX(request_path, '/', 2), '/', -1) AS service_name,\n       COUNT(*) AS error_count\nFROM api_logs\nWHERE logged_at >= '2026-12-06'\n  AND logged_at < '2026-12-07'\n  AND status_code BETWEEN 500 AND 599\nGROUP BY service_name\nHAVING COUNT(*) >= 2\nORDER BY error_count DESC, service_name ASC;",
+          "steps": [
+            "The date filter removes logs 7 and 10. The status filter removes logs 3, 9 and 11. Logs with status 500 and 599 are both included.",
+            "For /billing/invoices, the inner SUBSTRING_INDEX returns /billing. The outer call returns billing. For /billing, the same expression also returns billing because the path has only one slash.",
+            "The surviving logs form four groups: billing (1, 2, 4), auth (5, 6), search (8) and cart (12, 13). COUNT(*) gives 3, 2, 1 and 2 respectively.",
+            "HAVING removes search because it has only one matching log. ORDER BY places billing first and breaks the remaining tie alphabetically: auth, then cart."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Customers Above the Average Completed Order Count",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "LEFT JOIN",
+            "GROUP BY",
+            "COUNT",
+            "AVG",
+            "Scalar Subquery",
+            "NULL Handling"
+          ],
+          "intro": "A store wants to find customers who placed more completed orders than the average customer in its active customer base. customers.customer_id and orders.order_id are primary keys. Each order belongs to one customer. is_active is 1 or 0, and order status is non-NULL. Active customers with zero completed orders must be included when calculating the average; inactive customers must not affect it.",
+          "tables": [
+            {
+              "name": "customers",
+              "headers": [
+                "customer_id",
+                "customer_name",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Asha",
+                  1
+                ],
+                [
+                  2,
+                  "Ben",
+                  1
+                ],
+                [
+                  3,
+                  "Cara",
+                  1
+                ],
+                [
+                  4,
+                  "Dev",
+                  1
+                ],
+                [
+                  5,
+                  "Ella",
+                  0
+                ],
+                [
+                  6,
+                  "Farah",
+                  1
+                ]
+              ]
+            },
+            {
+              "name": "orders",
+              "headers": [
+                "order_id",
+                "customer_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  "Completed"
+                ],
+                [
+                  102,
+                  1,
+                  "Completed"
+                ],
+                [
+                  103,
+                  1,
+                  "Completed"
+                ],
+                [
+                  104,
+                  1,
+                  "Cancelled"
+                ],
+                [
+                  105,
+                  2,
+                  "Completed"
+                ],
+                [
+                  106,
+                  2,
+                  "Completed"
+                ],
+                [
+                  107,
+                  3,
+                  "Pending"
+                ],
+                [
+                  108,
+                  5,
+                  "Completed"
+                ],
+                [
+                  109,
+                  5,
+                  "Completed"
+                ],
+                [
+                  110,
+                  5,
+                  "Completed"
+                ],
+                [
+                  111,
+                  5,
+                  "Completed"
+                ],
+                [
+                  112,
+                  6,
+                  "Completed"
+                ],
+                [
+                  113,
+                  6,
+                  "Cancelled"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Compute the number of Completed orders for every active customer, including customers with zero completed orders.",
+            "Compute the arithmetic mean of those counts across all active customers. Do not include inactive customers or round the mean before comparison.",
+            "Return only customers whose completed order count is strictly greater than that mean. Display exactly customer_id, customer_name, completed_orders, and avg_completed_orders (the mean rounded to two decimal places for display only).",
+            "Sort by completed_orders descending, then customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "customer_name",
+              "completed_orders",
+              "avg_completed_orders"
+            ],
+            "rows": [
+              [
+                1,
+                "Asha",
+                3,
+                1.2
+              ],
+              [
+                2,
+                "Ben",
+                2,
+                1.2
+              ]
+            ]
+          },
+          "hint": "Build a CTE with one row per active customer. Put the Completed status condition in the LEFT JOIN ON clause and count the non-NULL order_id rather than COUNT(*). Use AVG on the CTE counts in a second CTE or scalar subquery.",
+          "solution": "WITH customer_counts AS (\n    SELECT c.customer_id, c.customer_name,\n           COUNT(o.order_id) AS completed_orders\n    FROM customers AS c\n    LEFT JOIN orders AS o\n      ON o.customer_id = c.customer_id\n     AND o.status = 'Completed'\n    WHERE c.is_active = 1\n    GROUP BY c.customer_id, c.customer_name\n), overall AS (\n    SELECT AVG(completed_orders) AS mean_orders\n    FROM customer_counts\n)\nSELECT cc.customer_id, cc.customer_name, cc.completed_orders,\n       ROUND(a.mean_orders, 2) AS avg_completed_orders\nFROM customer_counts AS cc\nCROSS JOIN overall AS a\nWHERE cc.completed_orders > a.mean_orders\nORDER BY cc.completed_orders DESC, cc.customer_id ASC;",
+          "steps": [
+            "The active filter keeps Asha, Ben, Cara, Dev and Farah. Ella is inactive, so none of her four completed orders affect the result.",
+            "The LEFT JOIN matches only completed orders. Asha has 3, Ben has 2, and Farah has 1. Cara has a pending order but no completed order; Dev has no orders at all.",
+            "Cara and Dev both receive a NULL order_id in their unmatched join row. COUNT(o.order_id) ignores NULL, giving each a count of 0. COUNT(*) would incorrectly give each a count of 1.",
+            "The first CTE has five rows with counts 3, 2, 0, 0 and 1. The second CTE calculates (3 + 2 + 0 + 0 + 1) / 5 = 1.20.",
+            "The CROSS JOIN attaches the single mean to each customer. The strict comparison keeps Asha and Ben only. Sorting by count descending puts Asha before Ben."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Detect Account Overdraft and Recovery Events",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "SUM OVER",
+            "LAG",
+            "PARTITION BY",
+            "ROWS Frame",
+            "CASE",
+            "Window Functions"
+          ],
+          "intro": "A wallet system records signed transaction amounts in wallet_ledger. Positive amounts add funds and negative amounts subtract funds. Each transaction_id is unique, posted_at is a non-NULL DATETIME, amount is a non-NULL integer, and every wallet starts with balance zero before its first recorded transaction. An overdraft begins when a nonnegative balance becomes negative; a recovery occurs when a negative balance becomes nonnegative. Zero is nonnegative.",
+          "tables": [
+            {
+              "name": "wallet_ledger",
+              "headers": [
+                "transaction_id",
+                "wallet_id",
+                "posted_at",
+                "amount"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-01 09:00:00",
+                  100
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-01 10:00:00",
+                  -130
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-01 10:00:00",
+                  -20
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-02 09:00:00",
+                  50
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-02 10:00:00",
+                  -10
+                ],
+                [
+                  6,
+                  10,
+                  "2026-12-03 10:00:00",
+                  15
+                ],
+                [
+                  7,
+                  20,
+                  "2026-12-01 08:00:00",
+                  -40
+                ],
+                [
+                  8,
+                  20,
+                  "2026-12-02 08:00:00",
+                  10
+                ],
+                [
+                  9,
+                  20,
+                  "2026-12-03 08:00:00",
+                  30
+                ],
+                [
+                  10,
+                  30,
+                  "2026-12-01 08:00:00",
+                  25
+                ],
+                [
+                  11,
+                  30,
+                  "2026-12-02 08:00:00",
+                  -25
+                ],
+                [
+                  12,
+                  30,
+                  "2026-12-03 08:00:00",
+                  5
+                ],
+                [
+                  13,
+                  40,
+                  "2026-12-01 08:00:00",
+                  -8
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "For each wallet, process all transactions in posted_at ascending order, breaking timestamp ties by transaction_id ascending. Compute the balance after each transaction starting from zero.",
+            "Compute the balance immediately before each transaction (zero for the first transaction in a wallet). Use window functions and separate CTEs or equivalent query layers.",
+            "Return only transactions that cross the negative-balance boundary. Label a transition from balance_before >= 0 to balance_after < 0 as Overdraft; label a transition from balance_before < 0 to balance_after >= 0 as Recovery. Do not return transactions that stay on the same side of the boundary.",
+            "Display exactly wallet_id, transaction_id, balance_before, balance_after, event_type. Sort by wallet_id ascending, then posted_at ascending, then transaction_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "wallet_id",
+              "transaction_id",
+              "balance_before",
+              "balance_after",
+              "event_type"
+            ],
+            "rows": [
+              [
+                10,
+                2,
+                100,
+                -30,
+                "Overdraft"
+              ],
+              [
+                10,
+                4,
+                -50,
+                0,
+                "Recovery"
+              ],
+              [
+                10,
+                5,
+                0,
+                -10,
+                "Overdraft"
+              ],
+              [
+                10,
+                6,
+                -10,
+                5,
+                "Recovery"
+              ],
+              [
+                20,
+                7,
+                0,
+                -40,
+                "Overdraft"
+              ],
+              [
+                20,
+                9,
+                -30,
+                0,
+                "Recovery"
+              ],
+              [
+                40,
+                13,
+                0,
+                -8,
+                "Overdraft"
+              ]
+            ]
+          },
+          "hint": "First compute the cumulative balance using SUM(amount) OVER with a ROWS frame ordered by timestamp and ID. In a second CTE use LAG(balance_after, 1, 0) to get the previous balance. Filter crossings only after both windows are computed.",
+          "solution": "WITH balances AS (\n    SELECT wallet_id, transaction_id, posted_at,\n           SUM(amount) OVER (\n               PARTITION BY wallet_id\n               ORDER BY posted_at, transaction_id\n               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n           ) AS balance_after\n    FROM wallet_ledger\n), changes AS (\n    SELECT wallet_id, transaction_id, posted_at, balance_after,\n           LAG(balance_after, 1, 0) OVER (\n               PARTITION BY wallet_id\n               ORDER BY posted_at, transaction_id\n           ) AS balance_before\n    FROM balances\n)\nSELECT wallet_id, transaction_id, balance_before, balance_after,\n       CASE WHEN balance_after < 0 THEN 'Overdraft'\n            ELSE 'Recovery' END AS event_type\nFROM changes\nWHERE (balance_before >= 0 AND balance_after < 0)\n   OR (balance_before < 0 AND balance_after >= 0)\nORDER BY wallet_id ASC, posted_at ASC, transaction_id ASC;",
+          "steps": [
+            "The first CTE adds each amount to its wallet's prior total. Wallet 10 processes IDs 1, 2, 3, 4, 5 and 6 (IDs 2 and 3 share a timestamp). Its resulting balances are 100, -30, -50, 0, -10 and 5.",
+            "The second CTE uses LAG to retrieve the preceding balance for each wallet. For wallet 10 the before-balances are 0, 100, -30, -50, 0 and -10. The default 0 applies to each wallet's first row.",
+            "Wallet 10 crosses into negative territory at transaction 2, recovers at 4 (zero counts as recovery), goes negative again at 5 and recovers at 6. Transaction 3 stays negative and transaction 1 stays nonnegative, so neither is returned.",
+            "Wallet 20 has balances -40, -30 and 0. Transaction 7 creates an overdraft immediately from the initial zero, transaction 8 stays negative and transaction 9 recovers.",
+            "Wallet 30 has balances 25, 0 and 5: all are nonnegative, so it produces no events. Wallet 40 has one transaction, moving from zero to -8, so transaction 13 creates an overdraft.",
+            "The final WHERE filters only after computing all balances; otherwise discarded transactions would distort the running totals. CASE labels the surviving rows and ORDER BY sorts them deterministically."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
