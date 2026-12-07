@@ -11469,6 +11469,508 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-08",
+      "day": 22,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Build a Priority-Based Job Dispatch Queue",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "CASE",
+            "IS NULL",
+            "DATETIME",
+            "ORDER BY",
+            "LIMIT"
+          ],
+          "intro": "A background worker reads jobs from job_queue. job_id is unique, priority is one of Urgent, High, Normal or Low, and queued_at is a non-NULL DATETIME. run_after is a nullable DATETIME; NULL means the job can run immediately. The worker is checking the queue at 2026-12-08 10:00:00 and can take at most four eligible jobs.",
+          "tables": [
+            {
+              "name": "job_queue",
+              "headers": [
+                "job_id",
+                "priority",
+                "status",
+                "queued_at",
+                "run_after"
+              ],
+              "rows": [
+                [
+                  101,
+                  "Normal",
+                  "Ready",
+                  "2026-12-08 08:00:00",
+                  null
+                ],
+                [
+                  102,
+                  "Urgent",
+                  "Ready",
+                  "2026-12-08 09:20:00",
+                  "2026-12-08 10:00:00"
+                ],
+                [
+                  103,
+                  "Urgent",
+                  "Ready",
+                  "2026-12-08 09:00:00",
+                  "2026-12-08 10:01:00"
+                ],
+                [
+                  104,
+                  "High",
+                  "Ready",
+                  "2026-12-08 08:30:00",
+                  null
+                ],
+                [
+                  105,
+                  "Urgent",
+                  "Running",
+                  "2026-12-08 07:00:00",
+                  null
+                ],
+                [
+                  106,
+                  "High",
+                  "Ready",
+                  "2026-12-08 08:30:00",
+                  "2026-12-08 09:00:00"
+                ],
+                [
+                  107,
+                  "Low",
+                  "Ready",
+                  "2026-12-08 07:00:00",
+                  null
+                ],
+                [
+                  108,
+                  "Urgent",
+                  "Ready",
+                  "2026-12-08 09:10:00",
+                  null
+                ],
+                [
+                  109,
+                  "High",
+                  "Ready",
+                  "2026-12-08 09:00:00",
+                  null
+                ],
+                [
+                  110,
+                  "Normal",
+                  "Failed",
+                  "2026-12-08 06:00:00",
+                  null
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Select only Ready jobs whose run_after is NULL or is at or before 2026-12-08 10:00:00.",
+            "Dispatch Urgent before High, High before Normal, and Normal before Low, regardless of queued_at. Within a priority, dispatch earlier queued_at first, breaking ties by smaller job_id.",
+            "Return exactly job_id, priority, queued_at for at most four jobs in dispatch order. Do not modify the table."
+          ],
+          "output": {
+            "headers": [
+              "job_id",
+              "priority",
+              "queued_at"
+            ],
+            "rows": [
+              [
+                108,
+                "Urgent",
+                "2026-12-08 09:10:00"
+              ],
+              [
+                102,
+                "Urgent",
+                "2026-12-08 09:20:00"
+              ],
+              [
+                104,
+                "High",
+                "2026-12-08 08:30:00"
+              ],
+              [
+                106,
+                "High",
+                "2026-12-08 08:30:00"
+              ]
+            ]
+          },
+          "hint": "Use parentheses around the two run_after alternatives. A CASE expression in ORDER BY can map Urgent, High, Normal and Low to 1, 2, 3 and 4. Apply LIMIT after sorting.",
+          "solution": "SELECT job_id, priority, queued_at\nFROM job_queue\nWHERE status = 'Ready'\n  AND (run_after IS NULL OR run_after <= '2026-12-08 10:00:00')\nORDER BY CASE priority\n             WHEN 'Urgent' THEN 1\n             WHEN 'High' THEN 2\n             WHEN 'Normal' THEN 3\n             ELSE 4\n         END ASC,\n         queued_at ASC, job_id ASC\nLIMIT 4;",
+          "steps": [
+            "The Ready filter removes jobs 105 and 110. Job 103 is not yet eligible because its run_after is one minute in the future. Job 102 is eligible exactly at the cutoff.",
+            "The eligible IDs are 101, 102, 104, 106, 107, 108 and 109. A NULL run_after means no waiting restriction.",
+            "CASE gives Urgent rank 1 and High rank 2, so the Urgent jobs 108 and 102 come before all High jobs even though some High jobs were queued earlier.",
+            "Jobs 104 and 106 have the same priority and queued_at, so the smaller ID 104 comes first. The full order is 108, 102, 104, 106, 109, 101, 107.",
+            "LIMIT 4 keeps only the first four rows in that order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Deactivate Discontinued Products Without Outstanding Shipments",
+          "difficulty": "Medium",
+          "topics": [
+            "UPDATE JOIN",
+            "NOT EXISTS",
+            "Correlated Subquery",
+            "IN",
+            "DML"
+          ],
+          "intro": "A catalog has brands and products, and shipments records dispatches for individual products. brand_id, product_id and shipment_id are primary keys in their respective tables. Each product belongs to one existing brand; each shipment belongs to one existing product. is_active and discontinued are 0 or 1, and shipment status is non-NULL. Outstanding shipments have status Pending or Packing. The business must keep products active while any outstanding shipment exists.",
+          "tables": [
+            {
+              "name": "brands",
+              "headers": [
+                "brand_id",
+                "brand_name",
+                "discontinued"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Atlas",
+                  1
+                ],
+                [
+                  2,
+                  "Nova",
+                  0
+                ],
+                [
+                  3,
+                  "Orion",
+                  1
+                ]
+              ]
+            },
+            {
+              "name": "products",
+              "headers": [
+                "product_id",
+                "brand_id",
+                "product_name",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  11,
+                  1,
+                  "Cable",
+                  1
+                ],
+                [
+                  12,
+                  1,
+                  "Adapter",
+                  1
+                ],
+                [
+                  13,
+                  1,
+                  "Charger",
+                  1
+                ],
+                [
+                  14,
+                  2,
+                  "Mouse",
+                  1
+                ],
+                [
+                  15,
+                  3,
+                  "Keyboard",
+                  0
+                ],
+                [
+                  16,
+                  3,
+                  "Hub",
+                  1
+                ],
+                [
+                  17,
+                  3,
+                  "Stand",
+                  1
+                ],
+                [
+                  18,
+                  2,
+                  "Screen",
+                  0
+                ]
+              ]
+            },
+            {
+              "name": "shipments",
+              "headers": [
+                "shipment_id",
+                "product_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  201,
+                  11,
+                  "Shipped"
+                ],
+                [
+                  202,
+                  11,
+                  "Cancelled"
+                ],
+                [
+                  203,
+                  12,
+                  "Pending"
+                ],
+                [
+                  204,
+                  13,
+                  "Shipped"
+                ],
+                [
+                  205,
+                  13,
+                  "Packing"
+                ],
+                [
+                  206,
+                  15,
+                  "Shipped"
+                ],
+                [
+                  207,
+                  17,
+                  "Cancelled"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write exactly one UPDATE statement that modifies only products.",
+            "Set is_active to 0 for currently active products whose brand is discontinued and that have no shipment with status Pending or Packing. Products without any shipments qualify if their brand is discontinued and they are active.",
+            "Leave all other product fields and rows unchanged. Do not modify brands or shipments, and do not hardcode individual product IDs.",
+            "The expected output shows the entire products table after the update, sorted by product_id for illustration."
+          ],
+          "output": {
+            "headers": [
+              "product_id",
+              "brand_id",
+              "product_name",
+              "is_active"
+            ],
+            "rows": [
+              [
+                11,
+                1,
+                "Cable",
+                0
+              ],
+              [
+                12,
+                1,
+                "Adapter",
+                1
+              ],
+              [
+                13,
+                1,
+                "Charger",
+                1
+              ],
+              [
+                14,
+                2,
+                "Mouse",
+                1
+              ],
+              [
+                15,
+                3,
+                "Keyboard",
+                0
+              ],
+              [
+                16,
+                3,
+                "Hub",
+                0
+              ],
+              [
+                17,
+                3,
+                "Stand",
+                0
+              ],
+              [
+                18,
+                2,
+                "Screen",
+                0
+              ]
+            ]
+          },
+          "hint": "Join products to brands to check discontinued status. A correlated NOT EXISTS can rule out any Pending or Packing shipment for the current product.",
+          "solution": "UPDATE products AS p\nJOIN brands AS b ON b.brand_id = p.brand_id\nSET p.is_active = 0\nWHERE p.is_active = 1\n  AND b.discontinued = 1\n  AND NOT EXISTS (\n      SELECT 1\n      FROM shipments AS s\n      WHERE s.product_id = p.product_id\n        AND s.status IN ('Pending', 'Packing')\n  );",
+          "steps": [
+            "Joining brands identifies active products 11, 12, 13, 16 and 17 belonging to discontinued brands. Product 14 belongs to a continuing brand; products 15 and 18 are already inactive.",
+            "For product 11 the shipments are Shipped and Cancelled, neither outstanding, so NOT EXISTS is true and it becomes inactive.",
+            "Product 12 has a Pending shipment and product 13 has a Packing shipment. Even though product 13 also has a Shipped shipment, the outstanding one prevents deactivation.",
+            "Product 16 has no shipment rows at all, so NOT EXISTS is true. Product 17 only has a Cancelled shipment, so it also qualifies.",
+            "Only products 11, 16 and 17 change from 1 to 0; every other value remains unchanged."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Compare Store Sales Against Other Stores in the Same Region",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "SUM OVER",
+            "COUNT OVER",
+            "PARTITION BY",
+            "Window Functions",
+            "NULLIF",
+            "ROUND"
+          ],
+          "intro": "A retail analyst has one row per store in store_sales, containing its total sales for a fixed reporting period. store_id is unique, region is non-NULL, and total_sales is a non-NULL nonnegative integer. Find stores whose sales are strictly greater than the arithmetic mean of all OTHER stores in their own region. A store in a region with no other stores is not eligible.",
+          "tables": [
+            {
+              "name": "store_sales",
+              "headers": [
+                "store_id",
+                "region",
+                "total_sales"
+              ],
+              "rows": [
+                [
+                  1,
+                  "East",
+                  100
+                ],
+                [
+                  2,
+                  "East",
+                  200
+                ],
+                [
+                  3,
+                  "East",
+                  300
+                ],
+                [
+                  4,
+                  "East",
+                  400
+                ],
+                [
+                  5,
+                  "West",
+                  90
+                ],
+                [
+                  6,
+                  "West",
+                  90
+                ],
+                [
+                  7,
+                  "West",
+                  90
+                ],
+                [
+                  8,
+                  "North",
+                  75
+                ],
+                [
+                  9,
+                  "South",
+                  20
+                ],
+                [
+                  10,
+                  "South",
+                  35
+                ],
+                [
+                  11,
+                  "South",
+                  40
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use window functions to calculate the regional total sales and number of stores without collapsing the individual store rows.",
+            "For each store in a region with at least two stores, compute the mean sales of the other stores by excluding the current store's sales and its count from the regional totals. Do not round the mean before comparison.",
+            "Return only stores whose total_sales is strictly above that peer mean. Exclude singleton regions and exact ties.",
+            "Display exactly store_id, region, total_sales, peer_avg_sales (rounded to two decimal places for display). Sort by region ascending and store_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "store_id",
+              "region",
+              "total_sales",
+              "peer_avg_sales"
+            ],
+            "rows": [
+              [
+                3,
+                "East",
+                300,
+                233.33
+              ],
+              [
+                4,
+                "East",
+                400,
+                200
+              ],
+              [
+                10,
+                "South",
+                35,
+                30
+              ],
+              [
+                11,
+                "South",
+                40,
+                27.5
+              ]
+            ]
+          },
+          "hint": "Use SUM(total_sales) OVER (PARTITION BY region) and COUNT(*) OVER (PARTITION BY region). Subtract the current store's sales and one store from the corresponding totals. NULLIF can prevent division by zero.",
+          "solution": "WITH regional_totals AS (\n    SELECT store_id, region, total_sales,\n           SUM(total_sales) OVER (PARTITION BY region) AS region_sales,\n           COUNT(*) OVER (PARTITION BY region) AS region_count\n    FROM store_sales\n), peer_means AS (\n    SELECT store_id, region, total_sales,\n           (region_sales - total_sales) / NULLIF(region_count - 1, 0) AS peer_avg\n    FROM regional_totals\n    WHERE region_count > 1\n)\nSELECT store_id, region, total_sales,\n       ROUND(peer_avg, 2) AS peer_avg_sales\nFROM peer_means\nWHERE total_sales > peer_avg\nORDER BY region ASC, store_id ASC;",
+          "steps": [
+            "The first CTE keeps every store row. East has total 1000 across 4 stores, West has 270 across 3, North has 75 across 1, and South has 95 across 3.",
+            "For East store 3, remove its own 300 from 1000 and remove one from the count: 700 / 3 = 233.333... . Its sales of 300 exceed that mean. Store 4 has peer mean (1000 - 400) / 3 = 200 and also qualifies.",
+            "East stores 1 and 2 have peer means 300 and 266.666... respectively, so neither qualifies. All West stores have sales equal to their peer mean of 90; the strict comparison excludes them.",
+            "North has only one store, so it is excluded before comparison. In South, store 9 has peer mean 37.5 and fails; store 10 has peer mean (95 - 35) / 2 = 30 and passes; store 11 has peer mean (95 - 40) / 2 = 27.5 and passes.",
+            "The final query rounds only the displayed mean to two decimal places and sorts the four qualifying stores by region then store ID."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
