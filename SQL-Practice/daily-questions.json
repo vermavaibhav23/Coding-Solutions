@@ -11971,6 +11971,524 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-09",
+      "day": 23,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Audit Unverified QA Test Accounts",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "LIKE",
+            "ESCAPE",
+            "LOWER",
+            "IS NULL",
+            "ORDER BY"
+          ],
+          "intro": "The accounts table contains production and test accounts. QA test usernames start with the literal characters qa_ (case-insensitive). In a LIKE pattern, an underscore is normally a wildcard, so it must be escaped to match a real underscore. account_id is unique, username is non-NULL, and a NULL email_verified_at means the email has not been verified.",
+          "tables": [
+            {
+              "name": "accounts",
+              "headers": [
+                "account_id",
+                "username",
+                "is_active",
+                "email_verified_at"
+              ],
+              "rows": [
+                [
+                  1,
+                  "qa_alex",
+                  1,
+                  null
+                ],
+                [
+                  2,
+                  "QA_build",
+                  1,
+                  null
+                ],
+                [
+                  3,
+                  "qaXdemo",
+                  1,
+                  null
+                ],
+                [
+                  4,
+                  "qa_mira",
+                  0,
+                  null
+                ],
+                [
+                  5,
+                  "qa_dev",
+                  1,
+                  "2026-12-06 09:00:00"
+                ],
+                [
+                  6,
+                  "prod_qa_demo",
+                  1,
+                  null
+                ],
+                [
+                  7,
+                  "qa_",
+                  1,
+                  null
+                ],
+                [
+                  8,
+                  "qa-test",
+                  1,
+                  null
+                ],
+                [
+                  9,
+                  "Qa_smoke",
+                  1,
+                  null
+                ],
+                [
+                  10,
+                  "qa",
+                  1,
+                  null
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return only active accounts (is_active = 1) whose username begins with the literal prefix qa_, ignoring letter case, and whose email_verified_at is NULL.",
+            "Use LOWER() and LIKE with an explicit ESCAPE character to match the underscore literally, not as a one-character wildcard. The username qa_ itself also qualifies if it satisfies the other filters.",
+            "Display exactly account_id and username, preserving the original username spelling. Sort by account_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "account_id",
+              "username"
+            ],
+            "rows": [
+              [
+                1,
+                "qa_alex"
+              ],
+              [
+                2,
+                "QA_build"
+              ],
+              [
+                7,
+                "qa_"
+              ],
+              [
+                9,
+                "Qa_smoke"
+              ]
+            ]
+          },
+          "hint": "LOWER(username) normalizes letter case for comparison. With ESCAPE '!', the pattern 'qa!_%' treats !_ as a real underscore and % as zero or more following characters.",
+          "solution": "SELECT account_id, username\nFROM accounts\nWHERE is_active = 1\n  AND email_verified_at IS NULL\n  AND LOWER(username) LIKE 'qa!_%' ESCAPE '!'\nORDER BY account_id ASC;",
+          "steps": [
+            "Start with all ten accounts. The active filter excludes account 4; the unverified filter excludes account 5.",
+            "LOWER changes QA_build and Qa_smoke to lowercase for the comparison only. Their original usernames remain unchanged in the SELECT output.",
+            "The pattern requires q, a, and a real underscore in that order at the start of the string. The % can match an empty suffix, so account 7 (qa_) qualifies.",
+            "Accounts 3 and 8 have X or a hyphen instead of an underscore; account 6 does not start with qa_; account 10 has no underscore. None qualifies.",
+            "The remaining IDs are 1, 2, 7 and 9. Sort these by account_id and return the two requested columns."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Employees Reusing the Same Role Across Active Projects",
+          "difficulty": "Medium",
+          "topics": [
+            "INNER JOIN",
+            "WHERE",
+            "GROUP BY",
+            "COUNT DISTINCT",
+            "HAVING",
+            "ORDER BY"
+          ],
+          "intro": "A consulting company assigns employees to projects in specific roles. An employee can have several assignment records for the same project and role, so counting assignment rows can exaggerate project coverage. employee_id, project_id and assignment_id are unique in their respective tables. Assignment roles are non-NULL.",
+          "tables": [
+            {
+              "name": "employees",
+              "headers": [
+                "employee_id",
+                "employee_name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Asha"
+                ],
+                [
+                  2,
+                  "Ben"
+                ],
+                [
+                  3,
+                  "Chen"
+                ],
+                [
+                  4,
+                  "Diya"
+                ],
+                [
+                  5,
+                  "Evan"
+                ]
+              ]
+            },
+            {
+              "name": "projects",
+              "headers": [
+                "project_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  10,
+                  "Active"
+                ],
+                [
+                  20,
+                  "Active"
+                ],
+                [
+                  30,
+                  "Active"
+                ],
+                [
+                  40,
+                  "Closed"
+                ]
+              ]
+            },
+            {
+              "name": "assignments",
+              "headers": [
+                "assignment_id",
+                "employee_id",
+                "project_id",
+                "assignment_role",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  10,
+                  "Developer",
+                  "Active"
+                ],
+                [
+                  102,
+                  1,
+                  10,
+                  "Developer",
+                  "Active"
+                ],
+                [
+                  103,
+                  1,
+                  20,
+                  "Developer",
+                  "Active"
+                ],
+                [
+                  104,
+                  1,
+                  10,
+                  "Tester",
+                  "Active"
+                ],
+                [
+                  105,
+                  1,
+                  20,
+                  "Tester",
+                  "Active"
+                ],
+                [
+                  106,
+                  1,
+                  30,
+                  "Tester",
+                  "Active"
+                ],
+                [
+                  107,
+                  2,
+                  10,
+                  "Developer",
+                  "Active"
+                ],
+                [
+                  108,
+                  2,
+                  20,
+                  "Developer",
+                  "Ended"
+                ],
+                [
+                  109,
+                  2,
+                  10,
+                  "Tester",
+                  "Active"
+                ],
+                [
+                  110,
+                  2,
+                  30,
+                  "Tester",
+                  "Active"
+                ],
+                [
+                  111,
+                  3,
+                  40,
+                  "Developer",
+                  "Active"
+                ],
+                [
+                  112,
+                  3,
+                  10,
+                  "Developer",
+                  "Active"
+                ],
+                [
+                  113,
+                  5,
+                  20,
+                  "Analyst",
+                  "Active"
+                ],
+                [
+                  114,
+                  5,
+                  20,
+                  "Analyst",
+                  "Active"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use JOINs to consider only Active assignments on Active projects.",
+            "For each employee and assignment_role separately, count the distinct projects meeting both filters. Multiple active assignment records on the same project for the same employee and role count as just one project.",
+            "Return only employee/role combinations with at least two distinct qualifying projects. An employee can appear in more than one role.",
+            "Display exactly employee_id, employee_name, assignment_role and project_count. Sort by project_count descending, then employee_id ascending, then assignment_role ascending."
+          ],
+          "output": {
+            "headers": [
+              "employee_id",
+              "employee_name",
+              "assignment_role",
+              "project_count"
+            ],
+            "rows": [
+              [
+                1,
+                "Asha",
+                "Tester",
+                3
+              ],
+              [
+                1,
+                "Asha",
+                "Developer",
+                2
+              ],
+              [
+                2,
+                "Ben",
+                "Tester",
+                2
+              ]
+            ]
+          },
+          "hint": "Join assignments to employees and projects, filter both statuses before grouping, then use COUNT(DISTINCT a.project_id) in both SELECT and HAVING.",
+          "solution": "SELECT e.employee_id, e.employee_name, a.assignment_role,\n       COUNT(DISTINCT a.project_id) AS project_count\nFROM assignments AS a\nJOIN employees AS e ON e.employee_id = a.employee_id\nJOIN projects AS p ON p.project_id = a.project_id\nWHERE a.status = 'Active' AND p.status = 'Active'\nGROUP BY e.employee_id, e.employee_name, a.assignment_role\nHAVING COUNT(DISTINCT a.project_id) >= 2\nORDER BY project_count DESC, e.employee_id ASC, a.assignment_role ASC;",
+          "steps": [
+            "Join each assignment to its employee and project. Remove assignment 108 because it has Ended and assignment 111 because project 40 is Closed.",
+            "Group by employee and role. Asha's Developer records 101, 102 and 103 cover projects 10 and 20, so the distinct project count is 2, not 3.",
+            "Asha's Tester records cover 10, 20 and 30 (count 3). Ben's Tester records cover 10 and 30 (count 2), while his Developer role covers only project 10.",
+            "Chen's Developer role has just one qualifying project. Evan's Analyst records both refer to project 20, so his count is 1. Diya has no assignments and contributes no group.",
+            "HAVING removes counts below 2. Sort the remaining three groups by project_count descending, then employee_id and role ascending."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Detect Repeated Device Errors Within a Rolling 24-Hour Window",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "WHERE",
+            "COUNT OVER",
+            "PARTITION BY",
+            "RANGE Frame",
+            "INTERVAL",
+            "DATETIME",
+            "Window Functions"
+          ],
+          "intro": "A monitoring service records device events. event_id is unique and event_at is a non-NULL DATETIME. To detect noisy devices, count Error events in the preceding 24 hours including the current timestamp, for each Error event. Events with identical timestamps are distinct events and all count together. This is a time-based window, not a fixed number of rows.",
+          "tables": [
+            {
+              "name": "device_events",
+              "headers": [
+                "event_id",
+                "device_id",
+                "event_at",
+                "severity"
+              ],
+              "rows": [
+                [
+                  1,
+                  1,
+                  "2026-12-06 09:00:00",
+                  "Error"
+                ],
+                [
+                  2,
+                  1,
+                  "2026-12-07 09:00:00",
+                  "Error"
+                ],
+                [
+                  3,
+                  1,
+                  "2026-12-07 09:00:00",
+                  "Error"
+                ],
+                [
+                  4,
+                  1,
+                  "2026-12-07 09:01:00",
+                  "Error"
+                ],
+                [
+                  5,
+                  1,
+                  "2026-12-08 09:00:00",
+                  "Error"
+                ],
+                [
+                  6,
+                  1,
+                  "2026-12-08 09:02:00",
+                  "Error"
+                ],
+                [
+                  7,
+                  1,
+                  "2026-12-07 08:59:00",
+                  "Info"
+                ],
+                [
+                  8,
+                  2,
+                  "2026-12-07 10:00:00",
+                  "Error"
+                ],
+                [
+                  9,
+                  2,
+                  "2026-12-08 10:00:00",
+                  "Error"
+                ],
+                [
+                  10,
+                  2,
+                  "2026-12-08 10:00:00",
+                  "Error"
+                ],
+                [
+                  11,
+                  3,
+                  "2026-12-08 10:00:00",
+                  "Error"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Exclude all events whose severity is not Error before calculating the window.",
+            "For each remaining event, count all Error events on the same device with event_at between the current event timestamp minus 24 hours and the current timestamp, inclusive of both boundaries.",
+            "Use a CTE and COUNT(*) OVER with a temporal RANGE frame: RANGE BETWEEN INTERVAL 24 HOUR PRECEDING AND CURRENT ROW. Order the window by event_at only so same-timestamp events are peers and receive identical counts.",
+            "Keep only events with at least 3 errors in that rolling window. Display exactly device_id, event_id, event_at and errors_last_24h. Sort by device_id ascending, event_at ascending, then event_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "device_id",
+              "event_id",
+              "event_at",
+              "errors_last_24h"
+            ],
+            "rows": [
+              [
+                1,
+                2,
+                "2026-12-07 09:00:00",
+                3
+              ],
+              [
+                1,
+                3,
+                "2026-12-07 09:00:00",
+                3
+              ],
+              [
+                1,
+                4,
+                "2026-12-07 09:01:00",
+                3
+              ],
+              [
+                1,
+                5,
+                "2026-12-08 09:00:00",
+                4
+              ],
+              [
+                2,
+                9,
+                "2026-12-08 10:00:00",
+                3
+              ],
+              [
+                2,
+                10,
+                "2026-12-08 10:00:00",
+                3
+              ]
+            ]
+          },
+          "hint": "Unlike ROWS, a RANGE frame with a temporal interval uses the timestamp value itself to find the frame boundaries. Filter severity inside the CTE and filter the computed count outside it.",
+          "solution": "WITH error_counts AS (\n    SELECT device_id, event_id, event_at,\n           COUNT(*) OVER (\n               PARTITION BY device_id\n               ORDER BY event_at\n               RANGE BETWEEN INTERVAL 24 HOUR PRECEDING AND CURRENT ROW\n           ) AS errors_last_24h\n    FROM device_events\n    WHERE severity = 'Error'\n)\nSELECT device_id, event_id, event_at, errors_last_24h\nFROM error_counts\nWHERE errors_last_24h >= 3\nORDER BY device_id ASC, event_at ASC, event_id ASC;",
+          "steps": [
+            "Remove Info event 7, then consider the remaining events separately for each device. At device 1's first Error event (ID 1), the count is 1.",
+            "For IDs 2 and 3 at December 7 09:00, the frame starts December 6 09:00. ID 1 is exactly at the inclusive lower boundary and both same-timestamp events 2 and 3 are included. Each count is 3.",
+            "For ID 4 at December 7 09:01, ID 1 has aged out by one minute. IDs 2, 3 and 4 are in the frame, so the count is 3.",
+            "For ID 5 at December 8 09:00, the frame includes IDs 2, 3, 4 and 5, giving 4. For ID 6 at December 8 09:02, only IDs 5 and 6 remain in the frame, giving 2.",
+            "Device 2 has count 1 for ID 8 and count 3 for both IDs 9 and 10, because ID 8 is exactly 24 hours earlier and both timestamp peers count. Device 3 has just one Error event.",
+            "The outer WHERE retains the six events with counts of at least 3. The final ORDER BY orders timestamp ties by event_id without changing the window counts."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
