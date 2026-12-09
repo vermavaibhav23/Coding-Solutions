@@ -12489,6 +12489,520 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-10",
+      "day": 24,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Audit Changed Customer Contact Details",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "NULL-safe Equality",
+            "NOT",
+            "OR",
+            "ORDER BY"
+          ],
+          "intro": "An import audit stores one row per customer with the old and new phone and email values. A NULL means the value is absent; two NULLs represent no change. An empty string, if present, is a real value and is not the same as NULL. Values are compared using the columns' normal MySQL collation. customer_id is unique.",
+          "tables": [
+            {
+              "name": "contact_audit",
+              "headers": [
+                "customer_id",
+                "old_phone",
+                "new_phone",
+                "old_email",
+                "new_email"
+              ],
+              "rows": [
+                [
+                  1,
+                  "111",
+                  "111",
+                  "a@ex.com",
+                  "a@ex.com"
+                ],
+                [
+                  2,
+                  null,
+                  "222",
+                  "b@ex.com",
+                  "b@ex.com"
+                ],
+                [
+                  3,
+                  "333",
+                  null,
+                  null,
+                  null
+                ],
+                [
+                  4,
+                  null,
+                  null,
+                  "d@ex.com",
+                  "newd@ex.com"
+                ],
+                [
+                  5,
+                  null,
+                  null,
+                  null,
+                  null
+                ],
+                [
+                  6,
+                  "666",
+                  "777",
+                  "f@ex.com",
+                  null
+                ],
+                [
+                  7,
+                  "888",
+                  "888",
+                  null,
+                  ""
+                ],
+                [
+                  8,
+                  "999",
+                  "999",
+                  null,
+                  null
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return customers whose phone or email changed, including changes from NULL to a value or from a value to NULL.",
+            "Use MySQL's NULL-safe equality operator <=> to compare old and new values. Two NULL values must not be treated as a change.",
+            "Display exactly customer_id, phone_changed and email_changed. Each flag must be 1 when that field changed and 0 otherwise.",
+            "Exclude customers with neither change. Sort by customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "phone_changed",
+              "email_changed"
+            ],
+            "rows": [
+              [
+                2,
+                1,
+                0
+              ],
+              [
+                3,
+                1,
+                0
+              ],
+              [
+                4,
+                0,
+                1
+              ],
+              [
+                6,
+                1,
+                1
+              ],
+              [
+                7,
+                0,
+                1
+              ]
+            ]
+          },
+          "hint": "The expression old_phone <=> new_phone is 1 when the values are equal (including two NULLs), and 0 otherwise. Apply NOT to turn it into a change flag.",
+          "solution": "SELECT customer_id,\n       NOT (old_phone <=> new_phone) AS phone_changed,\n       NOT (old_email <=> new_email) AS email_changed\nFROM contact_audit\nWHERE NOT (old_phone <=> new_phone)\n   OR NOT (old_email <=> new_email)\nORDER BY customer_id ASC;",
+          "steps": [
+            "Start with customer 1. Both old and new values match, so both equality comparisons return 1 and both change flags are 0. The WHERE condition excludes this row.",
+            "For customers 2 and 3, the phone changes between NULL and a real number. NULL-safe equality returns 0; NOT converts it to 1. Their email does not change.",
+            "Customer 4 has two NULL phone values, which compare equal, but the email changes. Customer 5 has no changes at all.",
+            "Customer 6 has changes in both fields. Customer 7 changes email from NULL to an empty string; these are different, so email_changed is 1.",
+            "Customer 8 has no changes. Keep customers 2, 3, 4, 6 and 7 and sort them by ID."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Calculate Weighted Material Procurement Costs",
+          "difficulty": "Medium",
+          "topics": [
+            "INNER JOIN",
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "SUM",
+            "Weighted Average",
+            "ROUND"
+          ],
+          "intro": "A factory buys materials in batches. The unit price can differ between batches, so the average cost per unit must account for the quantity bought in each batch. material_id and purchase_id are unique in their respective tables; all quantities are positive integers and unit_cost is a nonnegative DECIMAL(10,2).",
+          "tables": [
+            {
+              "name": "materials",
+              "headers": [
+                "material_id",
+                "material_name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Aluminum"
+                ],
+                [
+                  2,
+                  "Copper"
+                ],
+                [
+                  3,
+                  "Steel"
+                ],
+                [
+                  4,
+                  "Zinc"
+                ],
+                [
+                  5,
+                  "Brass"
+                ],
+                [
+                  6,
+                  "Tin"
+                ]
+              ]
+            },
+            {
+              "name": "purchases",
+              "headers": [
+                "purchase_id",
+                "material_id",
+                "quantity",
+                "unit_cost",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  10,
+                  100,
+                  "Received"
+                ],
+                [
+                  102,
+                  1,
+                  30,
+                  140,
+                  "Received"
+                ],
+                [
+                  103,
+                  1,
+                  100,
+                  500,
+                  "Cancelled"
+                ],
+                [
+                  104,
+                  2,
+                  20,
+                  110,
+                  "Received"
+                ],
+                [
+                  105,
+                  2,
+                  20,
+                  130,
+                  "Received"
+                ],
+                [
+                  106,
+                  3,
+                  50,
+                  125,
+                  "Received"
+                ],
+                [
+                  107,
+                  4,
+                  20,
+                  200,
+                  "Received"
+                ],
+                [
+                  108,
+                  4,
+                  19,
+                  200,
+                  "Received"
+                ],
+                [
+                  109,
+                  4,
+                  10,
+                  200,
+                  "Pending"
+                ],
+                [
+                  110,
+                  5,
+                  40,
+                  150,
+                  "Received"
+                ],
+                [
+                  111,
+                  5,
+                  10,
+                  50,
+                  "Received"
+                ],
+                [
+                  112,
+                  6,
+                  40,
+                  200,
+                  "Pending"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use only purchases with status = 'Received' and join them to materials.",
+            "Calculate total_units = SUM(quantity), total_cost = SUM(quantity * unit_cost) and weighted_unit_cost = total_cost / total_units for each material. Do not use AVG(unit_cost).",
+            "Keep only materials with at least 40 received units and an unrounded weighted unit cost strictly greater than 120.",
+            "Display exactly material_name, total_units, total_cost and weighted_unit_cost. Round weighted_unit_cost to two decimal places for display only.",
+            "Sort by weighted_unit_cost descending, then material_name ascending."
+          ],
+          "output": {
+            "headers": [
+              "material_name",
+              "total_units",
+              "total_cost",
+              "weighted_unit_cost"
+            ],
+            "rows": [
+              [
+                "Aluminum",
+                40,
+                5200,
+                130
+              ],
+              [
+                "Brass",
+                50,
+                6500,
+                130
+              ],
+              [
+                "Steel",
+                50,
+                6250,
+                125
+              ]
+            ]
+          },
+          "hint": "Multiply each batch quantity by its unit_cost before summing. Use HAVING to compare the aggregate quantity and the unrounded ratio.",
+          "solution": "SELECT m.material_name,\n       SUM(p.quantity) AS total_units,\n       SUM(p.quantity * p.unit_cost) AS total_cost,\n       ROUND(SUM(p.quantity * p.unit_cost) / SUM(p.quantity), 2) AS weighted_unit_cost\nFROM materials AS m\nJOIN purchases AS p ON p.material_id = m.material_id\nWHERE p.status = 'Received'\nGROUP BY m.material_id, m.material_name\nHAVING SUM(p.quantity) >= 40\n   AND SUM(p.quantity * p.unit_cost) > 120 * SUM(p.quantity)\nORDER BY weighted_unit_cost DESC, m.material_name ASC;",
+          "steps": [
+            "Join purchases to material names, then remove the Cancelled and Pending purchases 103, 109 and 112.",
+            "Aluminum has 10 units at 100 and 30 at 140. Total cost is 1000 + 4200 = 5200; total units are 40. Weighted cost is 5200 / 40 = 130, not the simple average of 120.",
+            "Copper has 40 units and costs 2200 + 2600 = 4800. Its weighted cost is exactly 120, so it fails the strict cost condition.",
+            "Steel has 50 units costing 6250, giving 125. Zinc has only 39 received units, so it fails the quantity condition despite its high unit cost.",
+            "Brass has 50 units and costs 6000 + 500 = 6500, giving 130. Tin has no received purchases.",
+            "HAVING uses total_cost > 120 * total_units, equivalent to a strict comparison of the unrounded ratio because quantities are positive. Return Aluminum, Brass and Steel, with alphabetical order breaking the tie at 130."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Match Waiting Customers to Service Slots in FIFO Order",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "ROW_NUMBER",
+            "PARTITION BY",
+            "LEFT JOIN",
+            "Window Functions",
+            "FIFO"
+          ],
+          "intro": "A service center is allocating a batch of currently available appointment slots to customers already on the waiting list. Each branch has its own queue and slots. All Waiting requests are eligible for every Available slot at their branch; there are no additional time or customer restrictions. request_id and slot_id are unique, and timestamps are non-NULL DATETIME values.",
+          "tables": [
+            {
+              "name": "requests",
+              "headers": [
+                "request_id",
+                "branch_id",
+                "requested_at",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-08 09:00:00",
+                  "Waiting"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-08 09:00:00",
+                  "Waiting"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-08 08:00:00",
+                  "Cancelled"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-08 11:00:00",
+                  "Waiting"
+                ],
+                [
+                  5,
+                  20,
+                  "2026-12-08 10:00:00",
+                  "Waiting"
+                ],
+                [
+                  6,
+                  20,
+                  "2026-12-08 09:00:00",
+                  "Assigned"
+                ],
+                [
+                  7,
+                  30,
+                  "2026-12-08 12:00:00",
+                  "Waiting"
+                ]
+              ]
+            },
+            {
+              "name": "service_slots",
+              "headers": [
+                "slot_id",
+                "branch_id",
+                "starts_at",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  10,
+                  "2026-12-10 10:00:00",
+                  "Available"
+                ],
+                [
+                  102,
+                  10,
+                  "2026-12-10 09:00:00",
+                  "Available"
+                ],
+                [
+                  103,
+                  10,
+                  "2026-12-10 08:00:00",
+                  "Booked"
+                ],
+                [
+                  104,
+                  20,
+                  "2026-12-10 09:00:00",
+                  "Available"
+                ],
+                [
+                  105,
+                  20,
+                  "2026-12-10 09:00:00",
+                  "Available"
+                ],
+                [
+                  106,
+                  30,
+                  "2026-12-10 09:00:00",
+                  "Booked"
+                ],
+                [
+                  107,
+                  40,
+                  "2026-12-10 09:00:00",
+                  "Available"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use two CTEs with ROW_NUMBER(): rank Waiting requests per branch by requested_at ascending, then request_id ascending; rank Available slots per branch by starts_at ascending, then slot_id ascending.",
+            "Match the first waiting request to the first available slot in the same branch, the second to the second, and so on. Each request and slot can be matched at most once.",
+            "Return every Waiting request, including requests without any remaining slot. For unmatched requests, slot_id and starts_at must be NULL. Do not return unused slots as separate rows.",
+            "Display exactly branch_id, request_id, slot_id and starts_at. Sort by branch_id ascending, then requested_at ascending, then request_id ascending. Write a SELECT query only; do not update either table."
+          ],
+          "output": {
+            "headers": [
+              "branch_id",
+              "request_id",
+              "slot_id",
+              "starts_at"
+            ],
+            "rows": [
+              [
+                10,
+                1,
+                102,
+                "2026-12-10 09:00:00"
+              ],
+              [
+                10,
+                2,
+                101,
+                "2026-12-10 10:00:00"
+              ],
+              [
+                10,
+                4,
+                null,
+                null
+              ],
+              [
+                20,
+                5,
+                104,
+                "2026-12-10 09:00:00"
+              ],
+              [
+                30,
+                7,
+                null,
+                null
+              ]
+            ]
+          },
+          "hint": "Rank the eligible rows in each table separately, then LEFT JOIN the two ranked lists on both branch_id and the generated row number.",
+          "solution": "WITH ranked_requests AS (\n    SELECT request_id, branch_id, requested_at,\n           ROW_NUMBER() OVER (\n               PARTITION BY branch_id ORDER BY requested_at, request_id\n           ) AS queue_no\n    FROM requests\n    WHERE status = 'Waiting'\n), ranked_slots AS (\n    SELECT slot_id, branch_id, starts_at,\n           ROW_NUMBER() OVER (\n               PARTITION BY branch_id ORDER BY starts_at, slot_id\n           ) AS queue_no\n    FROM service_slots\n    WHERE status = 'Available'\n)\nSELECT r.branch_id, r.request_id, s.slot_id, s.starts_at\nFROM ranked_requests AS r\nLEFT JOIN ranked_slots AS s\n    ON s.branch_id = r.branch_id AND s.queue_no = r.queue_no\nORDER BY r.branch_id ASC, r.requested_at ASC, r.request_id ASC;",
+          "steps": [
+            "Remove requests 3 and 6 because they are not Waiting. Remove slots 103 and 106 because they are not Available. This filtering must happen before ranking.",
+            "At branch 10, requests 1 and 2 have the same timestamp, so smaller ID 1 comes first. Request 4 comes third. Available slots are ranked 102 first and 101 second.",
+            "Join branch 10 rows by their rank: request 1 gets slot 102 and request 2 gets slot 101. Request 4 has rank 3 but no third slot, so LEFT JOIN retains it with NULL slot fields.",
+            "At branch 20, request 5 has rank 1. Slots 104 and 105 have identical timestamps, so slot 104 wins the ID tie-break and matches request 5. Slot 105 is unused.",
+            "Branch 30 has waiting request 7 but no available slot, so it stays in the output with NULL slot fields. Branch 40 has a slot but no waiting request, so it contributes no result.",
+            "Sort the five waiting requests in branch and queue order. The query only proposes matches; it does not modify the database."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
