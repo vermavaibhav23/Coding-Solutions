@@ -13003,6 +13003,538 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-11",
+      "day": 25,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Employees Assigned to Conflicting Shifts",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "INNER JOIN",
+            "WHERE",
+            "GROUP BY",
+            "COUNT DISTINCT",
+            "HAVING",
+            "ORDER BY"
+          ],
+          "intro": "A support team assigns employees to fixed shift blocks. An employee may be assigned to multiple desks during a block, but working at two different desks in the same block is a scheduling conflict. Each assignment has a unique assignment_id. Each shift_date is a DATE, and shift_block is a non-NULL label. Only Confirmed assignments count.",
+          "tables": [
+            {
+              "name": "staff",
+              "headers": [
+                "employee_id",
+                "employee_name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Asha"
+                ],
+                [
+                  2,
+                  "Dev"
+                ],
+                [
+                  3,
+                  "Mira"
+                ],
+                [
+                  4,
+                  "Ravi"
+                ]
+              ]
+            },
+            {
+              "name": "desk_assignments",
+              "headers": [
+                "assignment_id",
+                "employee_id",
+                "shift_date",
+                "shift_block",
+                "desk_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  "2026-12-11",
+                  "AM",
+                  10,
+                  "Confirmed"
+                ],
+                [
+                  102,
+                  1,
+                  "2026-12-11",
+                  "AM",
+                  20,
+                  "Confirmed"
+                ],
+                [
+                  103,
+                  1,
+                  "2026-12-11",
+                  "AM",
+                  20,
+                  "Confirmed"
+                ],
+                [
+                  104,
+                  1,
+                  "2026-12-11",
+                  "PM",
+                  10,
+                  "Confirmed"
+                ],
+                [
+                  105,
+                  2,
+                  "2026-12-11",
+                  "AM",
+                  30,
+                  "Confirmed"
+                ],
+                [
+                  106,
+                  2,
+                  "2026-12-11",
+                  "AM",
+                  40,
+                  "Cancelled"
+                ],
+                [
+                  107,
+                  2,
+                  "2026-12-12",
+                  "AM",
+                  40,
+                  "Confirmed"
+                ],
+                [
+                  108,
+                  3,
+                  "2026-12-11",
+                  "PM",
+                  10,
+                  "Confirmed"
+                ],
+                [
+                  109,
+                  3,
+                  "2026-12-11",
+                  "PM",
+                  20,
+                  "Confirmed"
+                ],
+                [
+                  110,
+                  3,
+                  "2026-12-11",
+                  "PM",
+                  30,
+                  "Confirmed"
+                ],
+                [
+                  111,
+                  3,
+                  "2026-12-12",
+                  "AM",
+                  10,
+                  "Confirmed"
+                ],
+                [
+                  112,
+                  3,
+                  "2026-12-12",
+                  "AM",
+                  20,
+                  "Confirmed"
+                ],
+                [
+                  113,
+                  4,
+                  "2026-12-11",
+                  "AM",
+                  10,
+                  "Confirmed"
+                ],
+                [
+                  114,
+                  4,
+                  "2026-12-11",
+                  "AM",
+                  10,
+                  "Confirmed"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Consider only Confirmed assignments.",
+            "For each employee, shift_date and shift_block, count distinct assigned desk IDs as desk_count. Duplicate assignments to the same desk must not increase the count.",
+            "Return only groups with more than one distinct desk.",
+            "Display exactly employee_id, employee_name, shift_date, shift_block and desk_count. Sort by desk_count descending, employee_id ascending, shift_date ascending, then shift_block ascending."
+          ],
+          "output": {
+            "headers": [
+              "employee_id",
+              "employee_name",
+              "shift_date",
+              "shift_block",
+              "desk_count"
+            ],
+            "rows": [
+              [
+                3,
+                "Mira",
+                "2026-12-11",
+                "PM",
+                3
+              ],
+              [
+                1,
+                "Asha",
+                "2026-12-11",
+                "AM",
+                2
+              ],
+              [
+                3,
+                "Mira",
+                "2026-12-12",
+                "AM",
+                2
+              ]
+            ]
+          },
+          "hint": "Filter status before grouping. COUNT(DISTINCT desk_id) counts the actual distinct desks, and HAVING filters the resulting groups.",
+          "solution": "SELECT s.employee_id, s.employee_name, a.shift_date, a.shift_block,\n       COUNT(DISTINCT a.desk_id) AS desk_count\nFROM staff AS s\nJOIN desk_assignments AS a ON a.employee_id = s.employee_id\nWHERE a.status = 'Confirmed'\nGROUP BY s.employee_id, s.employee_name, a.shift_date, a.shift_block\nHAVING COUNT(DISTINCT a.desk_id) > 1\nORDER BY desk_count DESC, s.employee_id ASC, a.shift_date ASC, a.shift_block ASC;",
+          "steps": [
+            "Join each desk assignment to its employee and remove assignment 106 because it is Cancelled.",
+            "Group by employee, date and block. Asha has desks 10 and 20 in the December 11 AM block; the repeated desk 20 does not count again. Her PM block has one desk.",
+            "Dev has one confirmed desk on each date, so neither group qualifies.",
+            "Mira has three different desks on December 11 PM and two on December 12 AM. Ravi's two rows both refer to desk 10, giving a distinct count of one.",
+            "HAVING keeps the three groups with counts greater than one. Mira's count of three comes first; among the two groups with count two, Asha comes before Mira because her employee ID is smaller."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Enforce Valid Product Return Quantities",
+          "difficulty": "Medium",
+          "topics": [
+            "ALTER TABLE",
+            "CHECK",
+            "Constraints",
+            "NULL Handling",
+            "DDL"
+          ],
+          "intro": "The return_items table already exists in MySQL 8.0.16 or later. return_id is an INT PRIMARY KEY; purchased_qty and returned_qty are nullable INT columns. All existing rows satisfy the proposed business rule. Add a named CHECK constraint to the existing table without recreating it or changing column definitions. A valid return must have both quantities present, purchased_qty greater than zero, and returned_qty between zero and purchased_qty inclusive.",
+          "tables": [
+            {
+              "name": "return_items",
+              "headers": [
+                "return_id",
+                "purchased_qty",
+                "returned_qty"
+              ],
+              "rows": [
+                [
+                  1,
+                  5,
+                  2
+                ],
+                [
+                  2,
+                  3,
+                  3
+                ],
+                [
+                  3,
+                  4,
+                  0
+                ]
+              ]
+            },
+            {
+              "name": "candidate_rows (illustrative, not a database table)",
+              "headers": [
+                "return_id",
+                "purchased_qty",
+                "returned_qty"
+              ],
+              "rows": [
+                [
+                  4,
+                  2,
+                  1
+                ],
+                [
+                  5,
+                  2,
+                  3
+                ],
+                [
+                  6,
+                  3,
+                  -1
+                ],
+                [
+                  7,
+                  0,
+                  0
+                ],
+                [
+                  8,
+                  null,
+                  0
+                ],
+                [
+                  9,
+                  3,
+                  null
+                ],
+                [
+                  10,
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write one ALTER TABLE statement adding an enforced CHECK constraint named chk_return_quantities to return_items.",
+            "Require purchased_qty IS NOT NULL and returned_qty IS NOT NULL, purchased_qty > 0, returned_qty >= 0, and returned_qty <= purchased_qty.",
+            "Do not create a new table, insert the candidate rows, or change column definitions.",
+            "The expected output below illustrates whether each candidate row would be accepted by the constraint; it is not a SELECT result. Existing rows must remain unchanged."
+          ],
+          "output": {
+            "headers": [
+              "return_id",
+              "constraint_result"
+            ],
+            "rows": [
+              [
+                4,
+                "Accepted"
+              ],
+              [
+                5,
+                "Rejected"
+              ],
+              [
+                6,
+                "Rejected"
+              ],
+              [
+                7,
+                "Rejected"
+              ],
+              [
+                8,
+                "Rejected"
+              ],
+              [
+                9,
+                "Rejected"
+              ],
+              [
+                10,
+                "Accepted"
+              ]
+            ]
+          },
+          "hint": "In MySQL, CHECK accepts TRUE or UNKNOWN; only FALSE violates it. Include explicit IS NOT NULL conditions so missing quantities are rejected.",
+          "solution": "ALTER TABLE return_items\nADD CONSTRAINT chk_return_quantities\nCHECK (\n    purchased_qty IS NOT NULL\n    AND returned_qty IS NOT NULL\n    AND purchased_qty > 0\n    AND returned_qty >= 0\n    AND returned_qty <= purchased_qty\n);",
+          "steps": [
+            "ALTER TABLE modifies the existing table. ADD CONSTRAINT gives the rule a reusable name. CHECK enforces the rule on existing and future rows.",
+            "Existing rows (5,2), (3,3) and (4,0) satisfy all five conditions, so adding the constraint succeeds.",
+            "Candidate 4 has 2 purchased and 1 returned, so it passes. Candidate 5 returns 3 of only 2 purchased, and candidate 6 returns a negative quantity; both fail.",
+            "Candidate 7 has zero purchased, violating purchased_qty > 0.",
+            "Candidates 8 and 9 contain NULL. The explicit IS NOT NULL condition is FALSE, so the combined AND expression is FALSE even if another comparison is UNKNOWN.",
+            "Candidate 10 returns exactly the purchased quantity, which is allowed. The sample output describes these checks; ALTER TABLE itself does not return those rows."
+          ],
+          "initial": "",
+          "solvedInitially": false,
+          "checks": [
+            {
+              "pattern": "\\bALTER\\s+TABLE\\b",
+              "error": "Use ALTER TABLE to modify the existing table."
+            },
+            {
+              "pattern": "\\bCHECK\\s*\\(",
+              "error": "Add a CHECK constraint."
+            },
+            {
+              "pattern": "\\bpurchased_qty\\s+IS\\s+NOT\\s+NULL\\b",
+              "error": "Explicitly reject a missing purchased quantity."
+            },
+            {
+              "pattern": "\\breturned_qty\\s+IS\\s+NOT\\s+NULL\\b",
+              "error": "Explicitly reject a missing returned quantity."
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Compare Order Value With the Customer's Other Orders",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "SUM OVER",
+            "COUNT OVER",
+            "PARTITION BY",
+            "Window Functions",
+            "WHERE",
+            "ROUND",
+            "ORDER BY"
+          ],
+          "intro": "An e-commerce team wants to flag unusually large completed orders. Each order belongs to one customer; order_id is unique, and amount is a non-NULL DECIMAL(10,2). Compare each completed order with the average of all OTHER completed orders placed by that customer. Customers with only one completed order cannot be evaluated.",
+          "tables": [
+            {
+              "name": "customer_orders",
+              "headers": [
+                "order_id",
+                "customer_id",
+                "amount",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  100,
+                  "Completed"
+                ],
+                [
+                  102,
+                  1,
+                  200,
+                  "Completed"
+                ],
+                [
+                  103,
+                  1,
+                  300,
+                  "Completed"
+                ],
+                [
+                  104,
+                  1,
+                  900,
+                  "Cancelled"
+                ],
+                [
+                  105,
+                  2,
+                  150,
+                  "Completed"
+                ],
+                [
+                  106,
+                  2,
+                  150,
+                  "Completed"
+                ],
+                [
+                  107,
+                  3,
+                  500,
+                  "Completed"
+                ],
+                [
+                  108,
+                  3,
+                  100,
+                  "Pending"
+                ],
+                [
+                  109,
+                  4,
+                  100,
+                  "Completed"
+                ],
+                [
+                  110,
+                  4,
+                  101,
+                  "Completed"
+                ],
+                [
+                  111,
+                  4,
+                  103,
+                  "Completed"
+                ],
+                [
+                  112,
+                  5,
+                  120,
+                  "Completed"
+                ],
+                [
+                  113,
+                  5,
+                  240,
+                  "Completed"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use only Completed orders. Compute the total amount and count of completed orders per customer using window functions in a CTE.",
+            "For every customer with at least two completed orders, calculate the average amount of their other completed orders by excluding the current order from both total and count.",
+            "Return only orders whose amount is strictly greater than that unrounded other-order average. Do not include equal amounts or customers with just one completed order.",
+            "Display exactly customer_id, order_id, amount and other_order_avg. Round the displayed average to two decimal places. Sort by customer_id ascending, then order_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "order_id",
+              "amount",
+              "other_order_avg"
+            ],
+            "rows": [
+              [
+                1,
+                103,
+                300,
+                150
+              ],
+              [
+                4,
+                111,
+                103,
+                100.5
+              ],
+              [
+                5,
+                113,
+                240,
+                120
+              ]
+            ]
+          },
+          "hint": "Use SUM(amount) OVER (PARTITION BY customer_id) and COUNT(*) OVER (PARTITION BY customer_id). Subtract the current amount and one from those two values before dividing. Compare using multiplication to avoid rounding issues.",
+          "solution": "WITH stats AS (\n    SELECT order_id, customer_id, amount,\n           SUM(amount) OVER (PARTITION BY customer_id) AS total_amount,\n           COUNT(*) OVER (PARTITION BY customer_id) AS order_count\n    FROM customer_orders\n    WHERE status = 'Completed'\n)\nSELECT customer_id, order_id, amount,\n       ROUND((total_amount - amount) / NULLIF(order_count - 1, 0), 2) AS other_order_avg\nFROM stats\nWHERE order_count > 1\n  AND amount * (order_count - 1) > total_amount - amount\nORDER BY customer_id ASC, order_id ASC;",
+          "steps": [
+            "Filter out Cancelled order 104 and Pending order 108 before calculating the window statistics.",
+            "Customer 1 has total 600 and count 3. Order 101 compares 100 with (600-100)/2=250; order 102 compares 200 with 200; order 103 compares 300 with 150. Only order 103 qualifies.",
+            "Customer 2 has two equal orders of 150. Each compares with the other amount of 150, so neither passes. Customer 3 has just one completed order and is excluded.",
+            "Customer 4 has total 304 and count 3. Orders 109 and 110 compare with 102 and 101.5 respectively, so neither passes. Order 111 compares 103 with 100.5 and qualifies.",
+            "Customer 5 has orders 120 and 240; only order 113 exceeds the other order's amount of 120.",
+            "The WHERE comparison multiplies both sides by the positive count of other orders, preserving the exact strict comparison. NULLIF avoids division by zero, and ROUND affects the displayed average only. Sort the three qualifying orders as requested."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
