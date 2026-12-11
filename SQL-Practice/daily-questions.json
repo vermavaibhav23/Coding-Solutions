@@ -13535,6 +13535,486 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-12",
+      "day": 26,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Employees Sharing a Salary Across Departments",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "EXISTS",
+            "Correlated Subquery",
+            "ORDER BY"
+          ],
+          "intro": "HR wants to identify active employees who share exactly the same salary with an active employee in a different department. employee_id is unique; department_id and salary are non-NULL, and salary is an exact numeric value. is_active is either 0 or 1.",
+          "tables": [
+            {
+              "name": "employees",
+              "headers": [
+                "employee_id",
+                "employee_name",
+                "department_id",
+                "salary",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Asha",
+                  10,
+                  60000,
+                  1
+                ],
+                [
+                  2,
+                  "Ravi",
+                  20,
+                  60000,
+                  1
+                ],
+                [
+                  3,
+                  "Meera",
+                  10,
+                  60000,
+                  1
+                ],
+                [
+                  4,
+                  "Kabir",
+                  10,
+                  70000,
+                  1
+                ],
+                [
+                  5,
+                  "Neha",
+                  30,
+                  70000,
+                  0
+                ],
+                [
+                  6,
+                  "Ishan",
+                  20,
+                  80000,
+                  1
+                ],
+                [
+                  7,
+                  "Tara",
+                  20,
+                  80000,
+                  1
+                ],
+                [
+                  8,
+                  "Dev",
+                  30,
+                  90000,
+                  1
+                ],
+                [
+                  9,
+                  "Priya",
+                  10,
+                  90000,
+                  1
+                ],
+                [
+                  10,
+                  "Omar",
+                  30,
+                  60000,
+                  0
+                ],
+                [
+                  11,
+                  "Zoya",
+                  40,
+                  60000,
+                  1
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Consider only active employees (is_active = 1), both in the result and when searching for a matching employee.",
+            "An employee qualifies if at least one other active employee has the same salary but a different department_id. Employees with matching salaries only inside their own department do not qualify.",
+            "Use a correlated EXISTS subquery. Return each qualifying employee exactly once, even if several employees match.",
+            "Display employee_id, employee_name, department_id and salary. Sort by salary descending, then employee_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "employee_id",
+              "employee_name",
+              "department_id",
+              "salary"
+            ],
+            "rows": [
+              [
+                8,
+                "Dev",
+                30,
+                90000
+              ],
+              [
+                9,
+                "Priya",
+                10,
+                90000
+              ],
+              [
+                1,
+                "Asha",
+                10,
+                60000
+              ],
+              [
+                2,
+                "Ravi",
+                20,
+                60000
+              ],
+              [
+                3,
+                "Meera",
+                10,
+                60000
+              ],
+              [
+                11,
+                "Zoya",
+                40,
+                60000
+              ]
+            ]
+          },
+          "hint": "Use two aliases for employees. The inner query should compare its salary and department with the current outer employee, and should also check that its employee is active.",
+          "solution": "SELECT e.employee_id, e.employee_name, e.department_id, e.salary\nFROM employees AS e\nWHERE e.is_active = 1\n  AND EXISTS (\n      SELECT 1\n      FROM employees AS m\n      WHERE m.is_active = 1\n        AND m.salary = e.salary\n        AND m.department_id <> e.department_id\n  )\nORDER BY e.salary DESC, e.employee_id ASC;",
+          "steps": [
+            "Start with only active outer employees; Neha (5) and Omar (10) are removed.",
+            "For Asha, the inner query finds Ravi and Zoya with salary 60000 in different departments. EXISTS returns true once, even though there are two matches. Ravi, Meera and Zoya also have active matches in another department.",
+            "Kabir earns 70000, but the only other employee with that salary is inactive Neha. He does not qualify.",
+            "Ishan and Tara both earn 80000, but they are in the same department 20. Neither qualifies.",
+            "Dev and Priya both earn 90000 and belong to different departments, so both qualify.",
+            "Return the six qualifying employees once each. Sort 90000 before 60000 and use ascending employee_id within each salary."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Calculate Prorated Monthly Subscription Charges",
+          "difficulty": "Medium",
+          "topics": [
+            "JOIN",
+            "CTE",
+            "WHERE",
+            "GREATEST",
+            "LEAST",
+            "DATEDIFF",
+            "GROUP BY",
+            "ROUND",
+            "ORDER BY"
+          ],
+          "intro": "A SaaS billing team charges each subscription proportionally to the calendar days it was active in December 2026. Each subscription_id is unique and customer_id is non-NULL. start_date and end_date are DATE values; both endpoints are inclusive, and a NULL end_date means the subscription is ongoing. A non-NULL end_date is never earlier than start_date. Each subscription belongs to an existing plan with a non-NULL DECIMAL(10,2) monthly_fee. Customers may hold multiple subscriptions, each billed independently, even when their active dates overlap.",
+          "tables": [
+            {
+              "name": "plans",
+              "headers": [
+                "plan_id",
+                "monthly_fee"
+              ],
+              "rows": [
+                [
+                  1,
+                  310
+                ],
+                [
+                  2,
+                  620
+                ],
+                [
+                  3,
+                  100
+                ],
+                [
+                  4,
+                  155
+                ]
+              ]
+            },
+            {
+              "name": "subscriptions",
+              "headers": [
+                "subscription_id",
+                "customer_id",
+                "plan_id",
+                "start_date",
+                "end_date"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  1,
+                  "2026-11-20",
+                  "2026-12-10"
+                ],
+                [
+                  102,
+                  1,
+                  2,
+                  "2026-12-20",
+                  null
+                ],
+                [
+                  103,
+                  2,
+                  3,
+                  "2026-12-01",
+                  "2026-12-01"
+                ],
+                [
+                  104,
+                  2,
+                  3,
+                  "2026-12-03",
+                  "2026-12-03"
+                ],
+                [
+                  105,
+                  3,
+                  4,
+                  "2026-11-01",
+                  "2027-01-10"
+                ],
+                [
+                  106,
+                  4,
+                  1,
+                  "2026-11-01",
+                  "2026-11-30"
+                ],
+                [
+                  107,
+                  4,
+                  1,
+                  "2027-01-01",
+                  null
+                ],
+                [
+                  108,
+                  5,
+                  2,
+                  "2026-12-31",
+                  null
+                ],
+                [
+                  109,
+                  6,
+                  1,
+                  "2026-12-10",
+                  "2026-12-15"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Include only subscriptions overlapping December 1 through December 31, 2026, inclusive. Treat NULL end_date as ongoing.",
+            "For each included subscription, determine the number of December days covered, counting both the first and last covered day.",
+            "Compute the subscription charge as monthly_fee multiplied by covered days divided by 31. Add charges for all included subscriptions belonging to the same customer; do not round individual subscription charges.",
+            "Return customer_id, subscription_count (the number of included subscriptions), and december_charge (the total rounded to 2 decimal places). Use the exact column names shown. Exclude customers with no overlapping subscriptions.",
+            "Sort by december_charge descending, then customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "subscription_count",
+              "december_charge"
+            ],
+            "rows": [
+              [
+                1,
+                2,
+                340
+              ],
+              [
+                3,
+                1,
+                155
+              ],
+              [
+                6,
+                1,
+                60
+              ],
+              [
+                5,
+                1,
+                20
+              ],
+              [
+                2,
+                2,
+                6.45
+              ]
+            ]
+          },
+          "hint": "Filter for overlapping date ranges first. GREATEST finds the later start, LEAST finds the earlier end, and DATEDIFF(end, start) + 1 counts inclusive days. Since the denominator is always 31, you can sum monthly_fee * covered_days before dividing.",
+          "solution": "WITH covered AS (\n    SELECT s.customer_id, p.monthly_fee,\n           DATEDIFF(\n               LEAST(COALESCE(s.end_date, '2026-12-31'), '2026-12-31'),\n               GREATEST(s.start_date, '2026-12-01')\n           ) + 1 AS covered_days\n    FROM subscriptions AS s\n    JOIN plans AS p ON p.plan_id = s.plan_id\n    WHERE s.start_date <= '2026-12-31'\n      AND (s.end_date IS NULL OR s.end_date >= '2026-12-01')\n)\nSELECT customer_id, COUNT(*) AS subscription_count,\n       ROUND(SUM(monthly_fee * covered_days) / 31, 2) AS december_charge\nFROM covered\nGROUP BY customer_id\nORDER BY december_charge DESC, customer_id ASC;",
+          "steps": [
+            "The date filter removes subscriptions 106 and 107 because neither overlaps December. Customer 4 has no remaining subscriptions.",
+            "For subscription 101, clamp the November start to December 1. Its last day is December 10, so DATEDIFF + 1 gives 10 days. Its charge is 310 * 10 / 31 = 100.",
+            "Subscription 102 is ongoing and covers December 20 through 31, or 12 days. Its charge is 620 * 12 / 31 = 240. Customer 1 has two subscriptions with a total charge of 340.",
+            "Customer 2 has two separate one-day subscriptions at a monthly fee of 100. Their combined charge is (100 + 100) / 31 = 6.4516..., which rounds to 6.45. Rounding each charge separately would incorrectly give 6.46.",
+            "Customer 3 covers all 31 days and owes 155. Customer 5 covers December 31 only and owes 20. Customer 6 covers December 10 through 15 (6 days) and owes 60.",
+            "Group by customer_id, count the included subscriptions, divide the sum of fee-times-days by 31 and round only the final result. Sort the five customer rows by the displayed charge."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find Missing Invoice Number Ranges Within Each Branch",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "LEAD",
+            "PARTITION BY",
+            "Window Functions",
+            "WHERE",
+            "ORDER BY"
+          ],
+          "intro": "An accounting team issues sequential integer invoice numbers independently for each branch. The pair (branch_id, invoice_no) is unique; both columns are non-NULL and invoice_no is a positive integer. Find gaps between recorded invoice numbers within each branch. A gap may contain one or several missing numbers; only gaps strictly between the smallest and largest recorded numbers of that branch are in scope.",
+          "tables": [
+            {
+              "name": "invoices",
+              "headers": [
+                "branch_id",
+                "invoice_no"
+              ],
+              "rows": [
+                [
+                  1,
+                  100
+                ],
+                [
+                  2,
+                  201
+                ],
+                [
+                  1,
+                  105
+                ],
+                [
+                  3,
+                  500
+                ],
+                [
+                  2,
+                  204
+                ],
+                [
+                  1,
+                  101
+                ],
+                [
+                  4,
+                  10
+                ],
+                [
+                  4,
+                  11
+                ],
+                [
+                  2,
+                  202
+                ],
+                [
+                  1,
+                  108
+                ],
+                [
+                  4,
+                  12
+                ],
+                [
+                  1,
+                  109
+                ],
+                [
+                  2,
+                  207
+                ],
+                [
+                  2,
+                  208
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Within each branch, order invoice numbers numerically and find each pair of consecutive recorded numbers that differ by more than 1.",
+            "Use LEAD or LAG in a CTE to identify neighboring recorded invoice numbers.",
+            "Return one row per missing range, with branch_id, missing_from (first missing integer), missing_to (last missing integer) and missing_count (number of missing integers in that range). A single missing number is a valid range.",
+            "Do not report numbers before a branch's first recorded invoice or after its last recorded invoice. Branches with no internal gaps should produce no rows.",
+            "Sort by branch_id ascending, then missing_from ascending."
+          ],
+          "output": {
+            "headers": [
+              "branch_id",
+              "missing_from",
+              "missing_to",
+              "missing_count"
+            ],
+            "rows": [
+              [
+                1,
+                102,
+                104,
+                3
+              ],
+              [
+                1,
+                106,
+                107,
+                2
+              ],
+              [
+                2,
+                203,
+                203,
+                1
+              ],
+              [
+                2,
+                205,
+                206,
+                2
+              ]
+            ]
+          },
+          "hint": "LEAD(invoice_no) OVER (PARTITION BY branch_id ORDER BY invoice_no) gives the next recorded number in the same branch. Compare it with the current number before constructing the missing range.",
+          "solution": "WITH neighbors AS (\n    SELECT branch_id, invoice_no,\n           LEAD(invoice_no) OVER (\n               PARTITION BY branch_id ORDER BY invoice_no\n           ) AS next_invoice_no\n    FROM invoices\n)\nSELECT branch_id,\n       invoice_no + 1 AS missing_from,\n       next_invoice_no - 1 AS missing_to,\n       next_invoice_no - invoice_no - 1 AS missing_count\nFROM neighbors\nWHERE next_invoice_no > invoice_no + 1\nORDER BY branch_id ASC, missing_from ASC;",
+          "steps": [
+            "The window function sorts invoices separately inside each branch, regardless of the order of the sample rows.",
+            "Branch 1 is ordered as 100, 101, 105, 108, 109. LEAD pairs 100 with 101 (no gap), 101 with 105 (gap), 105 with 108 (gap), and 108 with 109 (no gap).",
+            "Between 101 and 105, the missing range starts at 102 and ends at 104, containing 105 - 101 - 1 = 3 numbers. Between 105 and 108, the range is 106 through 107, containing 2 numbers.",
+            "Branch 2 is ordered as 201, 202, 204, 207, 208. The gaps are 203 alone and 205 through 206, with counts 1 and 2.",
+            "Branch 3 has only invoice 500, so LEAD returns NULL. Branch 4 has consecutive invoices 10, 11 and 12. Neither branch produces a gap.",
+            "The last invoice in every branch has NULL as its next value and fails the WHERE comparison. Return the four internal gaps in branch and start-number order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
