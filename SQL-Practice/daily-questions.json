@@ -14015,6 +14015,577 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-13",
+      "day": 27,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Messages Sent Outside Customer Contact Hours",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "INNER JOIN",
+            "SELECT",
+            "WHERE",
+            "TIME",
+            "AND",
+            "OR",
+            "NOT",
+            "ORDER BY"
+          ],
+          "intro": "A notification service must respect each customer's permitted daily contact hours. All times are local TIME values with no date component and are non-NULL. The permitted interval includes its start but excludes its end. If start_time is later than end_time, the interval crosses midnight. Start and end are never equal. Each message belongs to exactly one existing customer.",
+          "tables": [
+            {
+              "name": "contact_hours",
+              "headers": [
+                "customer_id",
+                "start_time",
+                "end_time"
+              ],
+              "rows": [
+                [
+                  1,
+                  "09:00:00",
+                  "17:00:00"
+                ],
+                [
+                  2,
+                  "22:00:00",
+                  "06:00:00"
+                ],
+                [
+                  3,
+                  "00:00:00",
+                  "08:00:00"
+                ]
+              ]
+            },
+            {
+              "name": "sent_messages",
+              "headers": [
+                "message_id",
+                "customer_id",
+                "sent_time"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  "08:59:00"
+                ],
+                [
+                  102,
+                  1,
+                  "09:00:00"
+                ],
+                [
+                  103,
+                  1,
+                  "16:59:00"
+                ],
+                [
+                  104,
+                  1,
+                  "17:00:00"
+                ],
+                [
+                  105,
+                  2,
+                  "21:59:00"
+                ],
+                [
+                  106,
+                  2,
+                  "22:00:00"
+                ],
+                [
+                  107,
+                  2,
+                  "00:00:00"
+                ],
+                [
+                  108,
+                  2,
+                  "06:00:00"
+                ],
+                [
+                  109,
+                  2,
+                  "05:59:00"
+                ],
+                [
+                  110,
+                  3,
+                  "00:00:00"
+                ],
+                [
+                  111,
+                  3,
+                  "08:00:00"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Join each sent message to its customer's permitted contact hours.",
+            "For a same-day interval (start_time < end_time), a message is permitted if sent_time >= start_time AND sent_time < end_time.",
+            "For an overnight interval (start_time > end_time), a message is permitted if sent_time >= start_time OR sent_time < end_time.",
+            "Return only messages that are outside their permitted interval. Include message_id, customer_id and sent_time. Sort by message_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "message_id",
+              "customer_id",
+              "sent_time"
+            ],
+            "rows": [
+              [
+                101,
+                1,
+                "08:59:00"
+              ],
+              [
+                104,
+                1,
+                "17:00:00"
+              ],
+              [
+                105,
+                2,
+                "21:59:00"
+              ],
+              [
+                108,
+                2,
+                "06:00:00"
+              ],
+              [
+                111,
+                3,
+                "08:00:00"
+              ]
+            ]
+          },
+          "hint": "Write a condition for a valid same-day window and another for a valid overnight window. Combine the two with OR, then negate the entire permitted condition.",
+          "solution": "SELECT m.message_id, m.customer_id, m.sent_time\nFROM sent_messages AS m\nJOIN contact_hours AS h ON h.customer_id = m.customer_id\nWHERE NOT (\n    (h.start_time < h.end_time\n     AND m.sent_time >= h.start_time AND m.sent_time < h.end_time)\n    OR\n    (h.start_time > h.end_time\n     AND (m.sent_time >= h.start_time OR m.sent_time < h.end_time))\n)\nORDER BY m.message_id ASC;",
+          "steps": [
+            "The join attaches the permitted start and end to every message using customer_id.",
+            "Customer 1 allows 09:00 through just before 17:00. Message 101 at 08:59 is too early, and 104 at exactly 17:00 is too late. Messages 102 and 103 are permitted.",
+            "Customer 2 allows 22:00 through midnight and then until just before 06:00. Because the window wraps around midnight, use OR between the two time comparisons.",
+            "Message 105 at 21:59 and message 108 at exactly 06:00 are not permitted. Messages 106, 107 and 109 are permitted.",
+            "Customer 3 allows 00:00 through just before 08:00. Message 110 is permitted but 111 is not.",
+            "NOT keeps only the five violations. ORDER BY puts them in ascending message_id order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Warehouses With Exactly the Same Stocked Products",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "NOT EXISTS",
+            "Correlated Subquery",
+            "Set Equality",
+            "WHERE",
+            "ORDER BY"
+          ],
+          "intro": "A logistics company wants to find warehouses that stock exactly the same set of products as reference warehouse 1. A product is stocked only if quantity is greater than zero. Quantities do not have to match between warehouses. warehouse_id is unique in warehouses; each (warehouse_id, product_id) pair is unique in warehouse_stock. All IDs and quantities are non-NULL, and quantities are nonnegative.",
+          "tables": [
+            {
+              "name": "warehouses",
+              "headers": [
+                "warehouse_id",
+                "warehouse_name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Central"
+                ],
+                [
+                  2,
+                  "North"
+                ],
+                [
+                  3,
+                  "East"
+                ],
+                [
+                  4,
+                  "West"
+                ],
+                [
+                  5,
+                  "South"
+                ],
+                [
+                  6,
+                  "Empty"
+                ],
+                [
+                  7,
+                  "Airport"
+                ],
+                [
+                  8,
+                  "Harbor"
+                ]
+              ]
+            },
+            {
+              "name": "warehouse_stock",
+              "headers": [
+                "warehouse_id",
+                "product_id",
+                "quantity"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  5
+                ],
+                [
+                  1,
+                  20,
+                  8
+                ],
+                [
+                  1,
+                  30,
+                  0
+                ],
+                [
+                  2,
+                  10,
+                  1
+                ],
+                [
+                  2,
+                  20,
+                  12
+                ],
+                [
+                  2,
+                  99,
+                  0
+                ],
+                [
+                  3,
+                  10,
+                  7
+                ],
+                [
+                  4,
+                  10,
+                  4
+                ],
+                [
+                  4,
+                  20,
+                  2
+                ],
+                [
+                  4,
+                  30,
+                  1
+                ],
+                [
+                  5,
+                  20,
+                  3
+                ],
+                [
+                  5,
+                  30,
+                  4
+                ],
+                [
+                  7,
+                  10,
+                  9
+                ],
+                [
+                  7,
+                  20,
+                  6
+                ],
+                [
+                  8,
+                  10,
+                  0
+                ],
+                [
+                  8,
+                  20,
+                  3
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Treat only rows with quantity > 0 as stocked products. Compare product IDs, not quantities.",
+            "Exclude reference warehouse 1 from the result.",
+            "A candidate must stock every product stocked by warehouse 1 and must not stock any product that warehouse 1 does not stock. A subset, superset or different set does not qualify.",
+            "Return warehouse_id and warehouse_name for every qualifying warehouse, once each. Sort by warehouse_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "warehouse_id",
+              "warehouse_name"
+            ],
+            "rows": [
+              [
+                2,
+                "North"
+              ],
+              [
+                7,
+                "Airport"
+              ]
+            ]
+          },
+          "hint": "Think of two separate tests: there must not be a reference product missing from the candidate, and there must not be a candidate product missing from the reference. A CTE can remove zero-quantity rows first.",
+          "solution": "WITH stocked AS (\n    SELECT warehouse_id, product_id\n    FROM warehouse_stock\n    WHERE quantity > 0\n)\nSELECT w.warehouse_id, w.warehouse_name\nFROM warehouses AS w\nWHERE w.warehouse_id <> 1\n  AND NOT EXISTS (\n      SELECT 1 FROM stocked AS r\n      WHERE r.warehouse_id = 1\n        AND NOT EXISTS (\n            SELECT 1 FROM stocked AS c\n            WHERE c.warehouse_id = w.warehouse_id\n              AND c.product_id = r.product_id\n        )\n  )\n  AND NOT EXISTS (\n      SELECT 1 FROM stocked AS c\n      WHERE c.warehouse_id = w.warehouse_id\n        AND NOT EXISTS (\n            SELECT 1 FROM stocked AS r\n            WHERE r.warehouse_id = 1\n              AND r.product_id = c.product_id\n        )\n  )\nORDER BY w.warehouse_id ASC;",
+          "steps": [
+            "The CTE removes every zero-quantity row. Warehouse 1 stocks only products 10 and 20, not product 30.",
+            "The first outer NOT EXISTS checks that there is no reference product for which the candidate lacks a matching stocked row. East (3) lacks product 20; South (5) and Harbor (8) lack product 10; Empty (6) lacks both. All fail.",
+            "West (4) stocks both reference products and therefore passes the first test, but it also stocks product 30.",
+            "The second outer NOT EXISTS checks for extra stocked products. West fails because product 30 is not stocked by warehouse 1.",
+            "North (2) stocks 10 and 20. Its product 99 has zero quantity and is ignored. Airport (7) also stocks exactly 10 and 20. Both pass despite having different quantities from the reference.",
+            "Exclude warehouse 1 itself and return North and Airport in warehouse_id order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Calculate Monthly Customer Retention by First-Purchase Cohort",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "DISTINCT",
+            "MIN",
+            "GROUP BY",
+            "JOIN",
+            "TIMESTAMPDIFF",
+            "DATE_FORMAT",
+            "ROUND",
+            "Cohort Analysis"
+          ],
+          "intro": "An e-commerce team measures customer retention based on completed purchases. A customer's cohort is the calendar month of their first completed order in the provided complete order history. A customer is active in a month if they place at least one completed order during that month. A customer can be active again after skipping a month. order_date is a non-NULL DATE, customer_id is non-NULL, and order_id is unique.",
+          "tables": [
+            {
+              "name": "orders",
+              "headers": [
+                "order_id",
+                "customer_id",
+                "order_date",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  "2026-11-02",
+                  "COMPLETED"
+                ],
+                [
+                  102,
+                  1,
+                  "2026-11-20",
+                  "COMPLETED"
+                ],
+                [
+                  103,
+                  1,
+                  "2026-12-05",
+                  "COMPLETED"
+                ],
+                [
+                  104,
+                  1,
+                  "2027-01-08",
+                  "COMPLETED"
+                ],
+                [
+                  105,
+                  2,
+                  "2026-11-30",
+                  "COMPLETED"
+                ],
+                [
+                  106,
+                  2,
+                  "2027-01-01",
+                  "COMPLETED"
+                ],
+                [
+                  107,
+                  3,
+                  "2026-11-10",
+                  "COMPLETED"
+                ],
+                [
+                  108,
+                  3,
+                  "2026-12-15",
+                  "CANCELLED"
+                ],
+                [
+                  109,
+                  4,
+                  "2026-12-01",
+                  "COMPLETED"
+                ],
+                [
+                  110,
+                  4,
+                  "2026-12-02",
+                  "COMPLETED"
+                ],
+                [
+                  111,
+                  4,
+                  "2027-01-05",
+                  "COMPLETED"
+                ],
+                [
+                  112,
+                  5,
+                  "2026-11-19",
+                  "CANCELLED"
+                ],
+                [
+                  113,
+                  5,
+                  "2026-12-15",
+                  "COMPLETED"
+                ],
+                [
+                  114,
+                  5,
+                  "2027-02-03",
+                  "COMPLETED"
+                ],
+                [
+                  115,
+                  6,
+                  "2026-12-28",
+                  "COMPLETED"
+                ],
+                [
+                  116,
+                  7,
+                  "2027-01-01",
+                  "COMPLETED"
+                ],
+                [
+                  117,
+                  7,
+                  "2027-02-01",
+                  "COMPLETED"
+                ],
+                [
+                  118,
+                  8,
+                  "2026-11-12",
+                  "CANCELLED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Ignore all orders whose status is not COMPLETED. Deduplicate purchases into one row per customer and calendar month.",
+            "Determine each customer's cohort_month from their earliest completed purchase. Calculate cohort_size as the number of customers whose first completed purchase belongs to that cohort.",
+            "For each cohort and calendar month with at least one active customer in that cohort, calculate month_number as the number of calendar months since the cohort month (0 for the first month). Do not generate rows for months with zero active customers.",
+            "Count distinct active customers from the cohort in that month. Calculate retention_pct as 100 * active_customers / cohort_size, rounded to 2 decimal places. Customers who skipped earlier months can still count as active.",
+            "Return cohort_month formatted as YYYY-MM, month_number, cohort_size, active_customers and retention_pct. Sort by cohort_month ascending, then month_number ascending."
+          ],
+          "output": {
+            "headers": [
+              "cohort_month",
+              "month_number",
+              "cohort_size",
+              "active_customers",
+              "retention_pct"
+            ],
+            "rows": [
+              [
+                "2026-11",
+                0,
+                3,
+                3,
+                100
+              ],
+              [
+                "2026-11",
+                1,
+                3,
+                1,
+                33.33
+              ],
+              [
+                "2026-11",
+                2,
+                3,
+                2,
+                66.67
+              ],
+              [
+                "2026-12",
+                0,
+                3,
+                3,
+                100
+              ],
+              [
+                "2026-12",
+                1,
+                3,
+                1,
+                33.33
+              ],
+              [
+                "2026-12",
+                2,
+                3,
+                1,
+                33.33
+              ],
+              [
+                "2027-01",
+                0,
+                1,
+                1,
+                100
+              ],
+              [
+                "2027-01",
+                1,
+                1,
+                1,
+                100
+              ]
+            ]
+          },
+          "hint": "First normalize dates to the first day of their calendar month and SELECT DISTINCT customer_id and month. Then use MIN to assign cohorts, COUNT to determine cohort sizes, and TIMESTAMPDIFF(MONTH, ...) to compare normalized month dates.",
+          "solution": "WITH monthly_activity AS (\n    SELECT DISTINCT customer_id,\n           CAST(DATE_FORMAT(order_date, '%Y-%m-01') AS DATE) AS active_month\n    FROM orders\n    WHERE status = 'COMPLETED'\n), cohorts AS (\n    SELECT customer_id, MIN(active_month) AS cohort_month\n    FROM monthly_activity\n    GROUP BY customer_id\n), cohort_sizes AS (\n    SELECT cohort_month, COUNT(*) AS cohort_size\n    FROM cohorts\n    GROUP BY cohort_month\n), retained AS (\n    SELECT c.cohort_month,\n           TIMESTAMPDIFF(MONTH, c.cohort_month, a.active_month) AS month_number,\n           COUNT(*) AS active_customers\n    FROM cohorts AS c\n    JOIN monthly_activity AS a ON a.customer_id = c.customer_id\n    GROUP BY c.cohort_month, month_number\n)\nSELECT DATE_FORMAT(r.cohort_month, '%Y-%m') AS cohort_month,\n       r.month_number, s.cohort_size, r.active_customers,\n       ROUND(100.0 * r.active_customers / s.cohort_size, 2) AS retention_pct\nFROM retained AS r\nJOIN cohort_sizes AS s ON s.cohort_month = r.cohort_month\nORDER BY r.cohort_month ASC, r.month_number ASC;",
+          "steps": [
+            "Remove cancelled orders first. Customer 8 disappears entirely; customer 5's cancelled November order does not determine the cohort.",
+            "Normalize completed order dates to the first day of their months. DISTINCT collapses customer 1's two November orders and customer 4's two December orders into one activity row each.",
+            "MIN(active_month) assigns customers 1, 2 and 3 to November 2026; customers 4, 5 and 6 to December 2026; customer 7 to January 2027. The cohort sizes are 3, 3 and 1.",
+            "For the November cohort, month 0 has all three customers (100%); December (month 1) has customer 1 (33.33%); January (month 2) has customers 1 and 2 (66.67%). Customer 2 is counted even though they skipped December.",
+            "For the December cohort, month 0 has all three (100%); January (month 1) has customer 4 (33.33%); February (month 2) has customer 5 (33.33%). TIMESTAMPDIFF works across the year boundary because both dates are normalized to the first day of a month.",
+            "For January's cohort, customer 7 is active in January and February: both are 100%. Each group counts customer-month rows once, and the denominator is the original cohort size, not the previous month's active count. Return the eight rows in cohort and month order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
