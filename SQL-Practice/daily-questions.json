@@ -14586,6 +14586,481 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-14",
+      "day": 28,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Tickets That Exceeded Their Business-Day Resolution SLA",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "LEFT JOIN",
+            "Date Range Join",
+            "GROUP BY",
+            "HAVING",
+            "COUNT",
+            "ORDER BY"
+          ],
+          "intro": "A support team measures the time to resolve a ticket in business days rather than calendar days. The calendar table contains exactly one row for every date covered by the tickets, including weekends and holidays. All dates are non-NULL DATE values. Each ticket has a unique ticket_id, a nonnegative allowed_days value, and a resolved_date on or after opened_date. The opening date does not count, but the resolution date counts if it is a business day.",
+          "tables": [
+            {
+              "name": "tickets",
+              "headers": [
+                "ticket_id",
+                "opened_date",
+                "resolved_date",
+                "allowed_days"
+              ],
+              "rows": [
+                [
+                  101,
+                  "2026-12-07",
+                  "2026-12-11",
+                  2
+                ],
+                [
+                  102,
+                  "2026-12-08",
+                  "2026-12-10",
+                  1
+                ],
+                [
+                  103,
+                  "2026-12-11",
+                  "2026-12-13",
+                  0
+                ],
+                [
+                  104,
+                  "2026-12-09",
+                  "2026-12-14",
+                  1
+                ],
+                [
+                  105,
+                  "2026-12-06",
+                  "2026-12-08",
+                  1
+                ],
+                [
+                  106,
+                  "2026-12-07",
+                  "2026-12-07",
+                  0
+                ],
+                [
+                  107,
+                  "2026-12-10",
+                  "2026-12-14",
+                  2
+                ]
+              ]
+            },
+            {
+              "name": "business_calendar",
+              "headers": [
+                "work_date",
+                "is_business_day"
+              ],
+              "rows": [
+                [
+                  "2026-12-06",
+                  0
+                ],
+                [
+                  "2026-12-07",
+                  1
+                ],
+                [
+                  "2026-12-08",
+                  1
+                ],
+                [
+                  "2026-12-09",
+                  1
+                ],
+                [
+                  "2026-12-10",
+                  0
+                ],
+                [
+                  "2026-12-11",
+                  1
+                ],
+                [
+                  "2026-12-12",
+                  0
+                ],
+                [
+                  "2026-12-13",
+                  0
+                ],
+                [
+                  "2026-12-14",
+                  1
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Calculate elapsed_business_days for each ticket by counting calendar rows with is_business_day = 1, work_date > opened_date and work_date <= resolved_date. The calendar marks December 10 as a holiday.",
+            "Tickets with no matching business days have elapsed_business_days = 0.",
+            "Return only tickets whose elapsed_business_days is strictly greater than allowed_days. Return ticket_id, allowed_days and elapsed_business_days.",
+            "Sort by elapsed_business_days descending, then ticket_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "ticket_id",
+              "allowed_days",
+              "elapsed_business_days"
+            ],
+            "rows": [
+              [
+                101,
+                2,
+                3
+              ],
+              [
+                104,
+                1,
+                2
+              ],
+              [
+                105,
+                1,
+                2
+              ]
+            ]
+          },
+          "hint": "LEFT JOIN the calendar using all three conditions in ON. Count a non-NULL column from the calendar, not COUNT(*). Filter the resulting groups using HAVING.",
+          "solution": "SELECT t.ticket_id, t.allowed_days,\n       COUNT(c.work_date) AS elapsed_business_days\nFROM tickets AS t\nLEFT JOIN business_calendar AS c\n  ON c.work_date > t.opened_date\n AND c.work_date <= t.resolved_date\n AND c.is_business_day = 1\nGROUP BY t.ticket_id, t.allowed_days\nHAVING COUNT(c.work_date) > t.allowed_days\nORDER BY elapsed_business_days DESC, t.ticket_id ASC;",
+          "steps": [
+            "Start with each ticket and match only business dates strictly after its opening date and up to and including its resolution date. December 10 and the weekends are skipped.",
+            "Ticket 101 matches December 8, 9 and 11: 3 business days, greater than its allowance of 2.",
+            "Ticket 102 matches only December 9, exactly its allowance of 1. Ticket 103 matches no business dates because December 12 and 13 are weekend days. Neither exceeds its allowance.",
+            "Ticket 104 matches December 11 and 14; ticket 105 matches December 7 and 8. Both take 2 business days against an allowance of 1.",
+            "Ticket 106 opens and resolves on the same date, giving 0. Ticket 107 matches December 11 and 14, exactly its allowance of 2. Neither qualifies.",
+            "A LEFT JOIN preserves tickets with no matching dates, and COUNT(c.work_date) counts zero for them. HAVING retains only 101, 104 and 105. The latter two tie on elapsed days, so ticket_id breaks the tie."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Apply Approved Partial Product Settings Updates",
+          "difficulty": "Medium",
+          "topics": [
+            "UPDATE JOIN",
+            "COALESCE",
+            "NULL Handling",
+            "WHERE",
+            "DML"
+          ],
+          "intro": "A warehouse application receives partial settings updates for products. product_settings holds the current non-NULL settings. settings_patches contains at most one patch per product_id, and every patch refers to an existing product. A NULL patch value means leave that field unchanged. Zero is a valid reorder level and an empty string is a valid bin_code (meaning unassigned). approved is either 0 or 1.",
+          "tables": [
+            {
+              "name": "product_settings",
+              "headers": [
+                "product_id",
+                "reorder_level",
+                "bin_code"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "A1"
+                ],
+                [
+                  2,
+                  20,
+                  "B2"
+                ],
+                [
+                  3,
+                  15,
+                  "C3"
+                ],
+                [
+                  4,
+                  8,
+                  "D4"
+                ],
+                [
+                  5,
+                  12,
+                  "E5"
+                ],
+                [
+                  6,
+                  5,
+                  "F6"
+                ]
+              ]
+            },
+            {
+              "name": "settings_patches",
+              "headers": [
+                "product_id",
+                "new_reorder_level",
+                "new_bin_code",
+                "approved"
+              ],
+              "rows": [
+                [
+                  1,
+                  0,
+                  null,
+                  1
+                ],
+                [
+                  2,
+                  null,
+                  "B9",
+                  1
+                ],
+                [
+                  3,
+                  25,
+                  "",
+                  1
+                ],
+                [
+                  4,
+                  null,
+                  null,
+                  1
+                ],
+                [
+                  6,
+                  30,
+                  "F9",
+                  0
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write exactly one UPDATE statement modifying only product_settings. Apply only patches whose approved value equals 1.",
+            "For each field, use the patch value if it is not NULL; otherwise keep its current value. Do not treat zero or an empty string as NULL.",
+            "Leave products without an approved patch unchanged. Do not modify settings_patches or hardcode product IDs.",
+            "The expected output shows the complete product_settings table after the update, sorted by product_id for illustration."
+          ],
+          "output": {
+            "headers": [
+              "product_id",
+              "reorder_level",
+              "bin_code"
+            ],
+            "rows": [
+              [
+                1,
+                0,
+                "A1"
+              ],
+              [
+                2,
+                20,
+                "B9"
+              ],
+              [
+                3,
+                25,
+                ""
+              ],
+              [
+                4,
+                8,
+                "D4"
+              ],
+              [
+                5,
+                12,
+                "E5"
+              ],
+              [
+                6,
+                5,
+                "F6"
+              ]
+            ]
+          },
+          "hint": "Use UPDATE with an INNER JOIN on product_id. COALESCE(patch_value, current_value) returns the patch when it is non-NULL, including zero and the empty string.",
+          "solution": "UPDATE product_settings AS s\nJOIN settings_patches AS p ON p.product_id = s.product_id\nSET s.reorder_level = COALESCE(p.new_reorder_level, s.reorder_level),\n    s.bin_code = COALESCE(p.new_bin_code, s.bin_code)\nWHERE p.approved = 1;",
+          "steps": [
+            "Join the two tables on product_id. Products 1, 2, 3, 4 and 6 have patch rows; product 5 has no patch and stays unchanged.",
+            "The WHERE condition excludes the unapproved patch for product 6, leaving its settings at 5 and F6.",
+            "Product 1 receives reorder level 0. Its bin patch is NULL, so COALESCE keeps A1.",
+            "Product 2 has a NULL reorder patch and keeps 20; its bin changes to B9.",
+            "Product 3 receives reorder level 25 and the empty string as its bin code. Neither value is NULL, so both changes are applied.",
+            "Both values for product 4 are NULL, so its existing settings remain 8 and D4. The final table contains all six products, and the patch table is untouched."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Merge Overlapping and Adjacent Equipment Reservation Periods",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "MAX OVER",
+            "SUM OVER",
+            "ROWS Frame",
+            "PARTITION BY",
+            "CASE",
+            "GROUP BY",
+            "Gaps and Islands"
+          ],
+          "intro": "A maintenance planner needs consolidated equipment reservation periods. Each reservation has a unique reservation_id and non-NULL DATE values, with start_date strictly before end_date. Each period includes its start but excludes its end. Within the same equipment_id, overlapping intervals and intervals that touch exactly at an endpoint must be merged, even through a chain of other intervals. Reservations may be fully contained inside other reservations.",
+          "tables": [
+            {
+              "name": "reservations",
+              "headers": [
+                "reservation_id",
+                "equipment_id",
+                "start_date",
+                "end_date"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-01",
+                  "2026-12-08"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-02",
+                  "2026-12-03"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-06",
+                  "2026-12-10"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-10",
+                  "2026-12-12"
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-15",
+                  "2026-12-17"
+                ],
+                [
+                  6,
+                  10,
+                  "2026-12-15",
+                  "2026-12-16"
+                ],
+                [
+                  7,
+                  10,
+                  "2026-12-18",
+                  "2026-12-19"
+                ],
+                [
+                  8,
+                  20,
+                  "2026-12-02",
+                  "2026-12-04"
+                ],
+                [
+                  9,
+                  20,
+                  "2026-12-04",
+                  "2026-12-05"
+                ],
+                [
+                  10,
+                  20,
+                  "2026-12-07",
+                  "2026-12-09"
+                ],
+                [
+                  11,
+                  30,
+                  "2026-12-01",
+                  "2026-12-02"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "For each equipment_id, merge all overlapping or touching periods into a single consolidated period. A new group begins only if the next start_date is strictly greater than every earlier end_date in that equipment's start-date order.",
+            "Use reservation_id ascending as the tie-breaker when start dates are equal. A contained reservation must not incorrectly split a larger period.",
+            "For every consolidated period, return equipment_id, merged_start (earliest start), merged_end (latest end), and reservation_count (number of original reservations in that period). Include equipment that has only one reservation.",
+            "Sort by equipment_id ascending, then merged_start ascending."
+          ],
+          "output": {
+            "headers": [
+              "equipment_id",
+              "merged_start",
+              "merged_end",
+              "reservation_count"
+            ],
+            "rows": [
+              [
+                10,
+                "2026-12-01",
+                "2026-12-12",
+                4
+              ],
+              [
+                10,
+                "2026-12-15",
+                "2026-12-17",
+                2
+              ],
+              [
+                10,
+                "2026-12-18",
+                "2026-12-19",
+                1
+              ],
+              [
+                20,
+                "2026-12-02",
+                "2026-12-05",
+                2
+              ],
+              [
+                20,
+                "2026-12-07",
+                "2026-12-09",
+                1
+              ],
+              [
+                30,
+                "2026-12-01",
+                "2026-12-02",
+                1
+              ]
+            ]
+          },
+          "hint": "Compute the maximum end_date across all preceding rows of each equipment partition, excluding the current row. Comparing only LAG(end_date) fails on contained intervals. Flag new groups and use a cumulative SUM to assign group numbers.",
+          "solution": "WITH previous_ends AS (\n    SELECT reservation_id, equipment_id, start_date, end_date,\n           MAX(end_date) OVER (\n               PARTITION BY equipment_id\n               ORDER BY start_date, reservation_id\n               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n           ) AS previous_max_end\n    FROM reservations\n), boundaries AS (\n    SELECT *, CASE WHEN previous_max_end IS NULL\n                        OR start_date > previous_max_end\n                   THEN 1 ELSE 0 END AS new_group\n    FROM previous_ends\n), numbered AS (\n    SELECT *, SUM(new_group) OVER (\n        PARTITION BY equipment_id\n        ORDER BY start_date, reservation_id\n        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n    ) AS period_group\n    FROM boundaries\n)\nSELECT equipment_id, MIN(start_date) AS merged_start,\n       MAX(end_date) AS merged_end, COUNT(*) AS reservation_count\nFROM numbered\nGROUP BY equipment_id, period_group\nORDER BY equipment_id ASC, merged_start ASC;",
+          "steps": [
+            "Order reservations separately for each equipment by start_date and reservation_id. For every row, MAX(end_date) over the preceding rows finds the farthest end already reached. The first row has no preceding rows, so its maximum is NULL.",
+            "For equipment 10, reservation 1 begins a group ending December 8. Reservation 2 is contained in it and does not extend that maximum. Reservation 3 starts December 6, before the preceding maximum of December 8, so it joins the same group and extends the maximum to December 10. Using only LAG would mistakenly compare December 6 with reservation 2's December 3 end.",
+            "Reservation 4 starts exactly December 10, so it touches the previous coverage and extends it to December 12. The first four reservations form a single December 1–12 period.",
+            "Reservation 5 starts December 15, strictly after December 12, so it begins a new group. Reservation 6 has the same start and is contained within it. Reservation 7 starts December 18, beyond the maximum of December 17, and begins a third group.",
+            "The boundary flags for equipment 10 in order are 1, 0, 0, 0, 1, 0, 1. Their running sums are 1, 1, 1, 1, 2, 2, 3. The same calculation restarts for every equipment.",
+            "For equipment 20, reservations 8 and 9 touch and merge; reservation 10 is separated by a gap. Equipment 30 has one reservation and therefore one group.",
+            "GROUP BY equipment_id and period_group collapses each group. MIN(start_date), MAX(end_date) and COUNT(*) give the endpoints and number of original reservations. Sorting produces the six expected rows."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
