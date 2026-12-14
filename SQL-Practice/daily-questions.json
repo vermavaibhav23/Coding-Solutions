@@ -15061,6 +15061,605 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "day": 29,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Repeatedly Failing Deployment Environments",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "Conditional Aggregation",
+            "MAX",
+            "ORDER BY"
+          ],
+          "intro": "A deployment log stores one row for each attempt to deploy a project to an environment. A deployment can succeed, fail, or be cancelled. Multiple attempts for the same project and environment are possible. All displayed timestamps are DATETIME values.",
+          "tables": [
+            {
+              "name": "deployments",
+              "headers": [
+                "deployment_id",
+                "project_id",
+                "environment",
+                "attempted_at",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "prod",
+                  "2026-12-08 09:00:00",
+                  "FAILED"
+                ],
+                [
+                  2,
+                  10,
+                  "prod",
+                  "2026-12-10 10:00:00",
+                  "FAILED"
+                ],
+                [
+                  3,
+                  10,
+                  "prod",
+                  "2026-12-11 11:00:00",
+                  "CANCELLED"
+                ],
+                [
+                  4,
+                  10,
+                  "prod",
+                  "2026-12-15 00:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  5,
+                  10,
+                  "stage",
+                  "2026-12-09 08:00:00",
+                  "FAILED"
+                ],
+                [
+                  6,
+                  10,
+                  "stage",
+                  "2026-12-10 08:00:00",
+                  "FAILED"
+                ],
+                [
+                  7,
+                  10,
+                  "stage",
+                  "2026-12-12 08:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  8,
+                  20,
+                  "prod",
+                  "2026-12-08 00:00:00",
+                  "FAILED"
+                ],
+                [
+                  9,
+                  20,
+                  "prod",
+                  "2026-12-14 23:59:59",
+                  "FAILED"
+                ],
+                [
+                  10,
+                  20,
+                  "prod",
+                  "2026-12-07 23:59:59",
+                  "SUCCESS"
+                ],
+                [
+                  11,
+                  20,
+                  "stage",
+                  "2026-12-11 09:00:00",
+                  "FAILED"
+                ],
+                [
+                  12,
+                  20,
+                  "stage",
+                  "2026-12-12 09:00:00",
+                  "CANCELLED"
+                ],
+                [
+                  13,
+                  30,
+                  "prod",
+                  "2026-12-09 09:00:00",
+                  "FAILED"
+                ],
+                [
+                  14,
+                  30,
+                  "prod",
+                  "2026-12-13 09:00:00",
+                  "FAILED"
+                ],
+                [
+                  15,
+                  30,
+                  "prod",
+                  "2026-12-14 09:00:00",
+                  "FAILED"
+                ],
+                [
+                  16,
+                  40,
+                  "stage",
+                  "2026-12-10 09:00:00",
+                  "CANCELLED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Consider attempts from December 8, 2026 (inclusive) to December 15, 2026 (exclusive).",
+            "Find each project_id and environment combination with at least two FAILED attempts and zero SUCCESS attempts within this window. CANCELLED attempts count as neither.",
+            "Return project_id, environment, failed_attempts (the number of FAILED rows), and last_failed_at (the latest FAILED timestamp, not the latest cancelled attempt).",
+            "Sort by failed_attempts descending, then project_id ascending, then environment ascending."
+          ],
+          "output": {
+            "headers": [
+              "project_id",
+              "environment",
+              "failed_attempts",
+              "last_failed_at"
+            ],
+            "rows": [
+              [
+                30,
+                "prod",
+                3,
+                "2026-12-14 09:00:00"
+              ],
+              [
+                10,
+                "prod",
+                2,
+                "2026-12-10 10:00:00"
+              ],
+              [
+                20,
+                "prod",
+                2,
+                "2026-12-14 23:59:59"
+              ]
+            ]
+          },
+          "hint": "Filter the dates before grouping. Use CASE inside SUM to count failures and successes independently, and CASE inside MAX to consider only failed timestamps.",
+          "solution": "SELECT project_id, environment,\n       SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END) AS failed_attempts,\n       MAX(CASE WHEN status = 'FAILED' THEN attempted_at END) AS last_failed_at\nFROM deployments\nWHERE attempted_at >= '2026-12-08 00:00:00'\n  AND attempted_at < '2026-12-15 00:00:00'\nGROUP BY project_id, environment\nHAVING SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END) >= 2\n   AND SUM(CASE WHEN status = 'SUCCESS' THEN 1 ELSE 0 END) = 0\nORDER BY failed_attempts DESC, project_id ASC, environment ASC;",
+          "steps": [
+            "WHERE removes deployment 4 (exactly at the exclusive end) and deployment 10 (before the start). The remaining rows are grouped by both project and environment.",
+            "For project 10 prod, deployments 1 and 2 fail, and 3 is cancelled. There are two failures and zero successes. MAX of the failed timestamps is December 10 at 10:00, even though a cancellation occurs later.",
+            "Project 10 stage has two failures but also a success, so HAVING rejects it. Project 20 prod has two failures and no in-window success, so it qualifies.",
+            "Project 20 stage has only one failure, and project 40 stage has none. Both are rejected. Project 30 prod has three failures, zero successes and a latest failure of December 14 at 09:00.",
+            "HAVING filters entire groups after aggregation. ORDER BY puts project 30 first (three failures), then projects 10 and 20 in ID order (two each)."
+          ],
+          "checks": [
+            {
+              "pattern": "\\bSELECT\\b",
+              "error": "Return the requested result with SELECT."
+            },
+            {
+              "pattern": "\\bGROUP\\s+BY\\b",
+              "error": "Group deployment attempts by project and environment."
+            },
+            {
+              "pattern": "\\bORDER\\s+BY\\b",
+              "error": "Include the requested sorting."
+            }
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find QA Teams Above the Overall Weighted Pass Rate",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "INNER JOIN",
+            "GROUP BY",
+            "COUNT",
+            "SUM",
+            "CASE",
+            "Scalar Subquery",
+            "HAVING",
+            "ROUND"
+          ],
+          "intro": "A QA department wants to compare team test pass rates against the company-wide pass rate. Each run belongs to one team. Only completed runs (PASS or FAIL) count; SKIPPED and RUNNING runs are ignored. Every run has a valid team ID.",
+          "tables": [
+            {
+              "name": "qa_teams",
+              "headers": [
+                "team_id",
+                "team_name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Atlas"
+                ],
+                [
+                  2,
+                  "Beacon"
+                ],
+                [
+                  3,
+                  "Cedar"
+                ],
+                [
+                  4,
+                  "Delta"
+                ],
+                [
+                  5,
+                  "Echo"
+                ],
+                [
+                  6,
+                  "Flux"
+                ],
+                [
+                  7,
+                  "Glide"
+                ]
+              ]
+            },
+            {
+              "name": "test_runs",
+              "headers": [
+                "run_id",
+                "team_id",
+                "result"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  "PASS"
+                ],
+                [
+                  102,
+                  1,
+                  "PASS"
+                ],
+                [
+                  103,
+                  1,
+                  "FAIL"
+                ],
+                [
+                  104,
+                  1,
+                  "PASS"
+                ],
+                [
+                  105,
+                  1,
+                  "SKIPPED"
+                ],
+                [
+                  201,
+                  2,
+                  "PASS"
+                ],
+                [
+                  202,
+                  2,
+                  "FAIL"
+                ],
+                [
+                  203,
+                  2,
+                  "FAIL"
+                ],
+                [
+                  204,
+                  2,
+                  "RUNNING"
+                ],
+                [
+                  301,
+                  3,
+                  "PASS"
+                ],
+                [
+                  302,
+                  3,
+                  "PASS"
+                ],
+                [
+                  401,
+                  4,
+                  "FAIL"
+                ],
+                [
+                  501,
+                  5,
+                  "SKIPPED"
+                ],
+                [
+                  601,
+                  6,
+                  "PASS"
+                ],
+                [
+                  602,
+                  6,
+                  "PASS"
+                ],
+                [
+                  603,
+                  6,
+                  "FAIL"
+                ],
+                [
+                  604,
+                  6,
+                  "FAIL"
+                ],
+                [
+                  701,
+                  7,
+                  "PASS"
+                ],
+                [
+                  702,
+                  7,
+                  "PASS"
+                ],
+                [
+                  703,
+                  7,
+                  "FAIL"
+                ],
+                [
+                  704,
+                  7,
+                  "PASS"
+                ],
+                [
+                  705,
+                  7,
+                  "FAIL"
+                ],
+                [
+                  706,
+                  7,
+                  "PASS"
+                ],
+                [
+                  707,
+                  7,
+                  "FAIL"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Compute the overall pass rate as total PASS runs divided by total completed runs across all teams (not the average of individual team pass rates). Include completed runs from teams with fewer than two completed runs in this overall benchmark.",
+            "Return only teams with at least two completed runs and a pass rate strictly greater than the overall pass rate. Use exact ratios for comparison, not rounded percentages.",
+            "Return team_id, team_name, completed_runs, passed_runs and pass_pct (percentage from 0 to 100, rounded to two decimal places).",
+            "Sort by pass_pct descending, then team_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "team_id",
+              "team_name",
+              "completed_runs",
+              "passed_runs",
+              "pass_pct"
+            ],
+            "rows": [
+              [
+                3,
+                "Cedar",
+                2,
+                2,
+                100
+              ],
+              [
+                1,
+                "Atlas",
+                4,
+                3,
+                75
+              ]
+            ]
+          },
+          "hint": "Build one CTE of completed-run and pass counts per team. Compute the global benchmark from those counts before filtering out small teams. Cross-multiplying the counts allows a strict exact comparison without division or rounding.",
+          "solution": "WITH team_stats AS (\n    SELECT team_id, COUNT(*) AS completed_runs,\n           SUM(CASE WHEN result = 'PASS' THEN 1 ELSE 0 END) AS passed_runs\n    FROM test_runs\n    WHERE result IN ('PASS', 'FAIL')\n    GROUP BY team_id\n), overall AS (\n    SELECT SUM(completed_runs) AS total_completed,\n           SUM(passed_runs) AS total_passed\n    FROM team_stats\n)\nSELECT t.team_id, t.team_name, s.completed_runs, s.passed_runs,\n       ROUND(100.0 * s.passed_runs / s.completed_runs, 2) AS pass_pct\nFROM team_stats s\nJOIN qa_teams t ON t.team_id = s.team_id\nCROSS JOIN overall o\nWHERE s.completed_runs >= 2\n  AND s.passed_runs * o.total_completed > o.total_passed * s.completed_runs\nORDER BY pass_pct DESC, t.team_id ASC;",
+          "steps": [
+            "Remove SKIPPED and RUNNING rows first. Group the remaining runs by team_id to get each team's completed and passed counts.",
+            "Atlas has 3/4, Beacon 1/3, Cedar 2/2, Delta 0/1, Flux 2/4 and Glide 4/7. Echo has no completed runs and does not appear in team_stats.",
+            "Sum the counts across all six teams: 12 passes and 21 completed runs. The overall rate is 12/21 = 4/7 (about 57.14%). Delta's one failure must remain in this benchmark.",
+            "Filter out teams with fewer than two completed runs. Compare each eligible team using cross multiplication: team passes × 21 > 12 × team completed. Atlas gives 63 > 48 and Cedar gives 42 > 24, so both pass.",
+            "Beacon and Flux are below the benchmark. Glide gives 84 = 84, so its rate is equal, not strictly higher, and it is excluded.",
+            "Join team names, calculate the percentage for the qualifying teams and round for display. Cedar (100.00%) comes before Atlas (75.00%)."
+          ],
+          "checks": [
+            {
+              "pattern": "\\bSELECT\\b",
+              "error": "Return the requested result with SELECT."
+            },
+            {
+              "pattern": "\\b(ROUND)\\s*\\(",
+              "error": "Round the displayed percentage to two decimal places."
+            },
+            {
+              "pattern": "\\bORDER\\s+BY\\b",
+              "error": "Include the requested sorting."
+            }
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Calculate Machine Uptime From State Change Events",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "LEAD",
+            "PARTITION BY",
+            "Window Functions",
+            "TIMESTAMPDIFF",
+            "CASE",
+            "GROUP BY",
+            "Conditional Aggregation"
+          ],
+          "intro": "A monitoring service records machine state changes as ONLINE or OFFLINE. Each event sets the state until the next event for that machine. All events are on December 15, 2026, before the reporting cutoff at noon (12:00:00); all timestamps are whole minutes. Each machine has at least one event in the table. If timestamps tie, the larger event_id occurs later. No state is known before the first event.",
+          "tables": [
+            {
+              "name": "machine_events",
+              "headers": [
+                "event_id",
+                "machine_id",
+                "event_time",
+                "state"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-15 09:00:00",
+                  "ONLINE"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-15 09:30:00",
+                  "OFFLINE"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-15 10:00:00",
+                  "ONLINE"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-15 10:00:00",
+                  "OFFLINE"
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-15 11:00:00",
+                  "ONLINE"
+                ],
+                [
+                  6,
+                  20,
+                  "2026-12-15 08:15:00",
+                  "OFFLINE"
+                ],
+                [
+                  7,
+                  20,
+                  "2026-12-15 09:00:00",
+                  "ONLINE"
+                ],
+                [
+                  8,
+                  20,
+                  "2026-12-15 11:30:00",
+                  "OFFLINE"
+                ],
+                [
+                  9,
+                  30,
+                  "2026-12-15 10:20:00",
+                  "OFFLINE"
+                ],
+                [
+                  10,
+                  40,
+                  "2026-12-15 11:00:00",
+                  "ONLINE"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use LEAD to find the next event_time within each machine, ordering by event_time and then event_id ascending. If there is no next event, use '2026-12-15 12:00:00' as the interval end.",
+            "Calculate the number of minutes in each event's state from its event_time up to its interval end. Do not count time before the first event. Equal timestamps produce a zero-minute interval.",
+            "Return exactly one row per machine with machine_id, online_minutes and offline_minutes. Return zero for a state with no recorded duration.",
+            "Sort by machine_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "machine_id",
+              "online_minutes",
+              "offline_minutes"
+            ],
+            "rows": [
+              [
+                10,
+                90,
+                90
+              ],
+              [
+                20,
+                150,
+                75
+              ],
+              [
+                30,
+                0,
+                100
+              ],
+              [
+                40,
+                60,
+                0
+              ]
+            ]
+          },
+          "hint": "In a CTE, use LEAD(event_time) OVER (PARTITION BY machine_id ORDER BY event_time, event_id). Replace a missing next time with the cutoff using COALESCE. Use TIMESTAMPDIFF(MINUTE, start, end) and sum durations conditionally.",
+          "solution": "WITH event_intervals AS (\n    SELECT machine_id, state, event_time,\n           COALESCE(LEAD(event_time) OVER (\n               PARTITION BY machine_id ORDER BY event_time, event_id\n           ), '2026-12-15 12:00:00') AS interval_end\n    FROM machine_events\n), durations AS (\n    SELECT machine_id, state,\n           TIMESTAMPDIFF(MINUTE, event_time, interval_end) AS minutes_in_state\n    FROM event_intervals\n)\nSELECT machine_id,\n       SUM(CASE WHEN state = 'ONLINE' THEN minutes_in_state ELSE 0 END) AS online_minutes,\n       SUM(CASE WHEN state = 'OFFLINE' THEN minutes_in_state ELSE 0 END) AS offline_minutes\nFROM durations\nGROUP BY machine_id\nORDER BY machine_id ASC;",
+          "steps": [
+            "PARTITION BY machine_id prevents events from another machine from being used as the next event. LEAD returns the next timestamp in event_time and event_id order. For the last event of each machine, COALESCE supplies the noon cutoff.",
+            "Machine 10: event 1 is online from 09:00 to 09:30 (30 minutes); event 2 is offline from 09:30 to 10:00 (30 minutes).",
+            "Events 3 and 4 both occur at 10:00. Event 3 comes first and has zero online minutes. Event 4 is offline until 11:00 (60 minutes). Event 5 is online from 11:00 to noon (60 minutes). Machine 10 totals 90 online and 90 offline minutes.",
+            "Machine 20 is offline 08:15–09:00 (45 minutes), online 09:00–11:30 (150 minutes), then offline 11:30–12:00 (30 minutes). Its totals are 150 online and 75 offline.",
+            "Machine 30 has one offline event from 10:20 to noon, giving 100 offline and zero online minutes. Machine 40 is online from 11:00 to noon, giving 60 online and zero offline minutes.",
+            "The CASE expressions contribute each interval only to its corresponding state and zero to the other. GROUP BY collapses the events into one row per machine. No minutes before a machine's first event are counted."
+          ],
+          "checks": [
+            {
+              "pattern": "\\bLEAD\\s*\\(",
+              "error": "Use LEAD to find the next event timestamp as requested."
+            },
+            {
+              "pattern": "\\bPARTITION\\s+BY\\b",
+              "error": "Keep each machine's event sequence separate."
+            },
+            {
+              "pattern": "\\bORDER\\s+BY\\b",
+              "error": "Use the specified event order and final sorting."
+            }
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
