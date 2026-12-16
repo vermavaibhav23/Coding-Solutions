@@ -16179,6 +16179,599 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-17",
+      "day": 31,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Select Bank Transfers for an Overnight Processing Batch",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "AND",
+            "IS NULL",
+            "DATETIME",
+            "ORDER BY"
+          ],
+          "intro": "A bank processes approved transfers in an overnight batch. Each transfer has a unique transfer_id, a submission timestamp (DATETIME, in the same local timezone), an amount in whole rupees, a status and an optional cancellation timestamp. NULL cancelled_at means that no cancellation has been recorded.",
+          "tables": [
+            {
+              "name": "bank_transfers",
+              "headers": [
+                "transfer_id",
+                "submitted_at",
+                "amount",
+                "status",
+                "cancelled_at"
+              ],
+              "rows": [
+                [
+                  101,
+                  "2026-12-16 21:59:59",
+                  9000,
+                  "APPROVED",
+                  null
+                ],
+                [
+                  102,
+                  "2026-12-16 22:00:00",
+                  1000,
+                  "APPROVED",
+                  null
+                ],
+                [
+                  103,
+                  "2026-12-16 23:45:00",
+                  50000,
+                  "APPROVED",
+                  null
+                ],
+                [
+                  104,
+                  "2026-12-17 00:15:00",
+                  50001,
+                  "APPROVED",
+                  null
+                ],
+                [
+                  105,
+                  "2026-12-17 00:30:00",
+                  25000,
+                  "APPROVED",
+                  "2026-12-17 00:40:00"
+                ],
+                [
+                  106,
+                  "2026-12-17 01:00:00",
+                  2000,
+                  "PENDING",
+                  null
+                ],
+                [
+                  107,
+                  "2026-12-17 01:59:59",
+                  1000,
+                  "APPROVED",
+                  null
+                ],
+                [
+                  108,
+                  "2026-12-17 02:00:00",
+                  1500,
+                  "APPROVED",
+                  null
+                ],
+                [
+                  109,
+                  "2026-12-17 00:20:00",
+                  999,
+                  "APPROVED",
+                  null
+                ],
+                [
+                  110,
+                  "2026-12-16 22:00:00",
+                  1200,
+                  "APPROVED",
+                  null
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Select transfers submitted from December 16, 2026 at 22:00:00 (inclusive) until December 17, 2026 at 02:00:00 (exclusive).",
+            "Only include APPROVED transfers whose cancelled_at is NULL and whose amount is between 1000 and 50000 rupees, inclusive.",
+            "Return transfer_id, submitted_at and amount.",
+            "Sort by submitted_at ascending, then transfer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "transfer_id",
+              "submitted_at",
+              "amount"
+            ],
+            "rows": [
+              [
+                102,
+                "2026-12-16 22:00:00",
+                1000
+              ],
+              [
+                110,
+                "2026-12-16 22:00:00",
+                1200
+              ],
+              [
+                103,
+                "2026-12-16 23:45:00",
+                50000
+              ],
+              [
+                107,
+                "2026-12-17 01:59:59",
+                1000
+              ]
+            ]
+          },
+          "hint": "Use a half-open timestamp interval (>= start and < end), BETWEEN for inclusive amounts, and IS NULL rather than = NULL.",
+          "solution": "SELECT transfer_id, submitted_at, amount\nFROM bank_transfers\nWHERE submitted_at >= '2026-12-16 22:00:00'\n  AND submitted_at < '2026-12-17 02:00:00'\n  AND status = 'APPROVED'\n  AND cancelled_at IS NULL\n  AND amount BETWEEN 1000 AND 50000\nORDER BY submitted_at ASC, transfer_id ASC;",
+          "steps": [
+            "The timestamp conditions keep records submitted at or after 22:00:00 on December 16 and strictly before 02:00:00 on December 17. Transfers 101 and 108 are outside the interval.",
+            "Transfer 106 is PENDING, so the status filter removes it. Transfer 105 has a cancellation timestamp, so IS NULL removes it even though its status is APPROVED.",
+            "BETWEEN includes both endpoints. Transfer 104 exceeds 50000 and transfer 109 is below 1000. Transfers 102 and 107 at exactly 1000 and transfer 103 at exactly 50000 are allowed.",
+            "The surviving transfers are 102, 103, 107 and 110. Sorting by submission timestamp puts 102 and 110 first; the transfer_id tie-breaker places 102 before 110. The remaining rows are 103 and 107."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Students Meeting Both Required and Elective Course Targets",
+          "difficulty": "Medium",
+          "topics": [
+            "JOIN",
+            "GROUP BY",
+            "HAVING",
+            "COUNT DISTINCT",
+            "CASE",
+            "Conditional Aggregation"
+          ],
+          "intro": "A training program tracks course attempts. Each course belongs to exactly one of two categories, REQUIRED or ELECTIVE. A student can attempt the same course multiple times; a course is completed if at least one attempt has result PASS. A later failed attempt does not undo a previous pass.",
+          "tables": [
+            {
+              "name": "students",
+              "headers": [
+                "student_id",
+                "student_name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Asha"
+                ],
+                [
+                  2,
+                  "Ben"
+                ],
+                [
+                  3,
+                  "Chen"
+                ],
+                [
+                  4,
+                  "Dia"
+                ],
+                [
+                  5,
+                  "Eli"
+                ],
+                [
+                  6,
+                  "Farah"
+                ]
+              ]
+            },
+            {
+              "name": "courses",
+              "headers": [
+                "course_id",
+                "category"
+              ],
+              "rows": [
+                [
+                  10,
+                  "REQUIRED"
+                ],
+                [
+                  11,
+                  "REQUIRED"
+                ],
+                [
+                  12,
+                  "REQUIRED"
+                ],
+                [
+                  20,
+                  "ELECTIVE"
+                ],
+                [
+                  21,
+                  "ELECTIVE"
+                ]
+              ]
+            },
+            {
+              "name": "course_attempts",
+              "headers": [
+                "attempt_id",
+                "student_id",
+                "course_id",
+                "result"
+              ],
+              "rows": [
+                [
+                  1,
+                  1,
+                  10,
+                  "PASS"
+                ],
+                [
+                  2,
+                  1,
+                  10,
+                  "PASS"
+                ],
+                [
+                  3,
+                  1,
+                  11,
+                  "PASS"
+                ],
+                [
+                  4,
+                  1,
+                  20,
+                  "PASS"
+                ],
+                [
+                  5,
+                  1,
+                  21,
+                  "FAIL"
+                ],
+                [
+                  6,
+                  2,
+                  10,
+                  "PASS"
+                ],
+                [
+                  7,
+                  2,
+                  10,
+                  "PASS"
+                ],
+                [
+                  8,
+                  2,
+                  20,
+                  "PASS"
+                ],
+                [
+                  9,
+                  2,
+                  11,
+                  "FAIL"
+                ],
+                [
+                  10,
+                  3,
+                  10,
+                  "PASS"
+                ],
+                [
+                  11,
+                  3,
+                  11,
+                  "PASS"
+                ],
+                [
+                  12,
+                  3,
+                  12,
+                  "PASS"
+                ],
+                [
+                  13,
+                  3,
+                  20,
+                  "FAIL"
+                ],
+                [
+                  14,
+                  4,
+                  10,
+                  "PASS"
+                ],
+                [
+                  15,
+                  4,
+                  11,
+                  "PASS"
+                ],
+                [
+                  16,
+                  4,
+                  20,
+                  "PASS"
+                ],
+                [
+                  17,
+                  4,
+                  21,
+                  "PASS"
+                ],
+                [
+                  18,
+                  4,
+                  21,
+                  "FAIL"
+                ],
+                [
+                  19,
+                  5,
+                  10,
+                  "FAIL"
+                ],
+                [
+                  20,
+                  5,
+                  20,
+                  "PASS"
+                ],
+                [
+                  21,
+                  5,
+                  21,
+                  "PASS"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Count distinct completed REQUIRED courses and distinct completed ELECTIVE courses for each student. Ignore failed attempts and count repeated passes of the same course only once.",
+            "Return only students who completed at least two distinct required courses AND at least one distinct elective course.",
+            "Return student_id, student_name, required_completed and elective_completed.",
+            "Sort by required_completed descending, then elective_completed descending, then student_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "student_id",
+              "student_name",
+              "required_completed",
+              "elective_completed"
+            ],
+            "rows": [
+              [
+                4,
+                "Dia",
+                2,
+                2
+              ],
+              [
+                1,
+                "Asha",
+                2,
+                1
+              ]
+            ]
+          },
+          "hint": "Join attempts to students and courses, filter to PASS, then use COUNT(DISTINCT CASE WHEN category = ... THEN course_id END) twice. Use HAVING to filter the resulting groups.",
+          "solution": "SELECT s.student_id, s.student_name,\n       COUNT(DISTINCT CASE WHEN c.category = 'REQUIRED' THEN c.course_id END) AS required_completed,\n       COUNT(DISTINCT CASE WHEN c.category = 'ELECTIVE' THEN c.course_id END) AS elective_completed\nFROM students s\nJOIN course_attempts a ON a.student_id = s.student_id\nJOIN courses c ON c.course_id = a.course_id\nWHERE a.result = 'PASS'\nGROUP BY s.student_id, s.student_name\nHAVING required_completed >= 2 AND elective_completed >= 1\nORDER BY required_completed DESC, elective_completed DESC, s.student_id ASC;",
+          "steps": [
+            "The joins attach a student name and course category to each attempt. WHERE keeps only PASS attempts; Farah has no attempts and cannot qualify.",
+            "The REQUIRED CASE returns a course_id only for a required course; the other rows return NULL. COUNT(DISTINCT ...) ignores NULL and repeated course IDs. The ELECTIVE expression works the same way for elective courses.",
+            "Asha completed required courses 10 and 11 and elective course 20: (2,1). Ben completed only required course 10 despite passing it twice, plus elective 20: (1,1).",
+            "Chen completed three required courses but no elective: (3,0). Dia completed required 10 and 11 and electives 20 and 21: (2,2). Her later failure in 21 does not erase her earlier pass. Eli completed no required courses and two electives: (0,2).",
+            "HAVING requires both targets, leaving Asha and Dia. Both have two required courses; Dia has more electives, so Dia is listed first."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find the Next Restock After Each Sale",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "Window Functions",
+            "MIN OVER",
+            "CASE",
+            "ROWS Frame",
+            "TIMESTAMPDIFF",
+            "NULL"
+          ],
+          "intro": "An inventory event log contains SALE and RESTOCK events. event_id is globally unique, event_time is a non-NULL DATETIME, and timestamps have minute precision. Within each product, events occur in ascending event_time order, with event_id ascending breaking ties. Find the next restock strictly later in this event sequence after each sale; it can occur at the same timestamp if its event_id is greater.",
+          "tables": [
+            {
+              "name": "inventory_events",
+              "headers": [
+                "event_id",
+                "product_id",
+                "event_type",
+                "event_time"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  "RESTOCK",
+                  "2026-12-16 09:00:00"
+                ],
+                [
+                  2,
+                  101,
+                  "SALE",
+                  "2026-12-16 09:00:00"
+                ],
+                [
+                  3,
+                  101,
+                  "SALE",
+                  "2026-12-16 09:10:00"
+                ],
+                [
+                  4,
+                  102,
+                  "SALE",
+                  "2026-12-16 09:15:00"
+                ],
+                [
+                  5,
+                  101,
+                  "RESTOCK",
+                  "2026-12-16 09:30:00"
+                ],
+                [
+                  6,
+                  101,
+                  "SALE",
+                  "2026-12-16 09:30:00"
+                ],
+                [
+                  7,
+                  101,
+                  "RESTOCK",
+                  "2026-12-16 09:30:00"
+                ],
+                [
+                  8,
+                  102,
+                  "RESTOCK",
+                  "2026-12-16 10:00:00"
+                ],
+                [
+                  9,
+                  101,
+                  "SALE",
+                  "2026-12-16 10:10:00"
+                ],
+                [
+                  10,
+                  102,
+                  "SALE",
+                  "2026-12-16 10:20:00"
+                ],
+                [
+                  11,
+                  103,
+                  "SALE",
+                  "2026-12-16 10:30:00"
+                ],
+                [
+                  12,
+                  102,
+                  "SALE",
+                  "2026-12-16 10:40:00"
+                ],
+                [
+                  13,
+                  102,
+                  "RESTOCK",
+                  "2026-12-16 11:00:00"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "For every SALE event, find the timestamp of the first RESTOCK event for the same product occurring strictly after that sale in the specified event sequence.",
+            "Return sale_id (the sale's event_id), product_id, sale_time, next_restock_time and wait_minutes (whole minutes from sale_time to next_restock_time).",
+            "If no later restock exists for that product, retain the sale with NULL next_restock_time and NULL wait_minutes. If the next restock has the same timestamp but a greater event_id, the wait is zero.",
+            "Use a window function to solve the problem. Sort the result by product_id, sale_time and sale_id, all ascending."
+          ],
+          "output": {
+            "headers": [
+              "sale_id",
+              "product_id",
+              "sale_time",
+              "next_restock_time",
+              "wait_minutes"
+            ],
+            "rows": [
+              [
+                2,
+                101,
+                "2026-12-16 09:00:00",
+                "2026-12-16 09:30:00",
+                30
+              ],
+              [
+                3,
+                101,
+                "2026-12-16 09:10:00",
+                "2026-12-16 09:30:00",
+                20
+              ],
+              [
+                6,
+                101,
+                "2026-12-16 09:30:00",
+                "2026-12-16 09:30:00",
+                0
+              ],
+              [
+                9,
+                101,
+                "2026-12-16 10:10:00",
+                null,
+                null
+              ],
+              [
+                4,
+                102,
+                "2026-12-16 09:15:00",
+                "2026-12-16 10:00:00",
+                45
+              ],
+              [
+                10,
+                102,
+                "2026-12-16 10:20:00",
+                "2026-12-16 11:00:00",
+                40
+              ],
+              [
+                12,
+                102,
+                "2026-12-16 10:40:00",
+                "2026-12-16 11:00:00",
+                20
+              ],
+              [
+                11,
+                103,
+                "2026-12-16 10:30:00",
+                null,
+                null
+              ]
+            ]
+          },
+          "hint": "Keep both event types in a CTE. Use MIN(CASE WHEN event_type = 'RESTOCK' THEN event_time END) over a product partition ordered by event_time and event_id, with ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING. Filter to sales only outside the CTE.",
+          "solution": "WITH next_events AS (\n    SELECT event_id, product_id, event_type, event_time,\n           MIN(CASE WHEN event_type = 'RESTOCK' THEN event_time END) OVER (\n               PARTITION BY product_id\n               ORDER BY event_time, event_id\n               ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING\n           ) AS next_restock_time\n    FROM inventory_events\n)\nSELECT event_id AS sale_id, product_id, event_time AS sale_time,\n       next_restock_time,\n       TIMESTAMPDIFF(MINUTE, event_time, next_restock_time) AS wait_minutes\nFROM next_events\nWHERE event_type = 'SALE'\nORDER BY product_id ASC, sale_time ASC, sale_id ASC;",
+          "steps": [
+            "PARTITION BY product_id keeps each product's events separate. ORDER BY event_time, event_id establishes the exact sequence even when two events have equal timestamps.",
+            "The frame starts one physical row after the current event and includes all remaining events for that product. CASE yields a timestamp for RESTOCK events and NULL for SALE events. MIN ignores NULL and returns the earliest timestamp among later restocks; no later restock means NULL.",
+            "For product 101, restock 1 is before sale 2 despite their equal timestamps. The first subsequent restock for sales 2 and 3 is event 5 at 09:30, giving waits of 30 and 20 minutes. For sale 6, event 5 is already past, but restock 7 is next at the same timestamp, giving a zero-minute wait. Sale 9 has no later restock.",
+            "For product 102, sale 4 waits until event 8 at 10:00 (45 minutes). Sales 10 and 12 wait until event 13 at 11:00 (40 and 20 minutes). Product 103 has no restock events, so sale 11 returns NULLs.",
+            "The outer WHERE keeps only sale rows after the window calculation. Filtering earlier would remove the restocks before the window function sees them. TIMESTAMPDIFF returns NULL when its ending timestamp is NULL. Finally, sort the eight sales by product, timestamp and ID."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
