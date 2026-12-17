@@ -16772,6 +16772,424 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-18",
+      "day": 32,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Active Warranties Expiring in a Calendar Month",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "DATE_ADD",
+            "Computed Columns",
+            "Derived Table",
+            "ORDER BY"
+          ],
+          "intro": "An electronics retailer tracks product warranties. purchase_date is a non-NULL DATE and warranty_months is a positive integer. By company policy the expiration date is purchase_date plus warranty_months calendar months, using MySQL's month-end adjustment when the destination month has fewer days. Only ACTIVE warranties are eligible.",
+          "tables": [
+            {
+              "name": "warranties",
+              "headers": [
+                "warranty_id",
+                "purchase_date",
+                "warranty_months",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  "2027-01-31",
+                  1,
+                  "ACTIVE"
+                ],
+                [
+                  102,
+                  "2027-01-30",
+                  1,
+                  "ACTIVE"
+                ],
+                [
+                  103,
+                  "2026-02-01",
+                  12,
+                  "ACTIVE"
+                ],
+                [
+                  104,
+                  "2026-12-31",
+                  2,
+                  "ACTIVE"
+                ],
+                [
+                  105,
+                  "2026-01-31",
+                  12,
+                  "ACTIVE"
+                ],
+                [
+                  106,
+                  "2026-03-01",
+                  12,
+                  "ACTIVE"
+                ],
+                [
+                  107,
+                  "2026-02-28",
+                  12,
+                  "ACTIVE"
+                ],
+                [
+                  108,
+                  "2027-01-15",
+                  1,
+                  "CANCELLED"
+                ],
+                [
+                  109,
+                  "2026-11-15",
+                  3,
+                  "ACTIVE"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Calculate expiration_date by adding warranty_months calendar months to purchase_date.",
+            "Return only ACTIVE warranties whose expiration_date is in February 2027 (February 1 inclusive, March 1 exclusive).",
+            "Return warranty_id, purchase_date, warranty_months and expiration_date.",
+            "Sort by expiration_date ascending, then warranty_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "warranty_id",
+              "purchase_date",
+              "warranty_months",
+              "expiration_date"
+            ],
+            "rows": [
+              [
+                103,
+                "2026-02-01",
+                12,
+                "2027-02-01"
+              ],
+              [
+                109,
+                "2026-11-15",
+                3,
+                "2027-02-15"
+              ],
+              [
+                101,
+                "2027-01-31",
+                1,
+                "2027-02-28"
+              ],
+              [
+                102,
+                "2027-01-30",
+                1,
+                "2027-02-28"
+              ],
+              [
+                104,
+                "2026-12-31",
+                2,
+                "2027-02-28"
+              ],
+              [
+                107,
+                "2026-02-28",
+                12,
+                "2027-02-28"
+              ]
+            ]
+          },
+          "hint": "Use DATE_ADD(purchase_date, INTERVAL warranty_months MONTH). A derived table allows the outer WHERE to reference the expiration_date alias.",
+          "solution": "SELECT warranty_id, purchase_date, warranty_months, expiration_date\nFROM (\n    SELECT warranty_id, purchase_date, warranty_months,\n           DATE_ADD(purchase_date, INTERVAL warranty_months MONTH) AS expiration_date\n    FROM warranties\n    WHERE status = 'ACTIVE'\n) AS w\nWHERE expiration_date >= '2027-02-01'\n  AND expiration_date < '2027-03-01'\nORDER BY expiration_date ASC, warranty_id ASC;",
+          "steps": [
+            "The inner WHERE removes warranty 108 because it is CANCELLED, even though its calculated expiration is February 15.",
+            "DATE_ADD adds calendar months, not a fixed number of days. Warranty 103 expires February 1 and warranty 109 expires February 15.",
+            "February 2027 has 28 days. Warranties 101, 102 and 104 would otherwise land on a nonexistent February 30 or 31, so MySQL adjusts each to February 28. Warranty 107 also expires February 28.",
+            "Warranty 105 expires January 31 and warranty 106 expires March 1. Both are outside the half-open February interval, so the outer WHERE removes them.",
+            "Sort the six remaining rows by expiration date. For the four February 28 rows, the warranty_id tie-breaker gives 101, 102, 104, 107."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Prevent Duplicate Seat Allocations Within a Screening",
+          "difficulty": "Medium",
+          "topics": [
+            "ALTER TABLE",
+            "UNIQUE",
+            "Composite Key",
+            "Constraints",
+            "DDL"
+          ],
+          "intro": "A cinema has an existing seat_allocations table. allocation_id is an INT PRIMARY KEY, screening_id is INT NOT NULL and seat_code is VARCHAR(10) NOT NULL. A seat may be allocated in different screenings, but the same seat cannot be allocated twice within one screening. Existing records already comply. Add a named composite uniqueness constraint without recreating the table.",
+          "tables": [
+            {
+              "name": "seat_allocations",
+              "headers": [
+                "allocation_id",
+                "screening_id",
+                "seat_code"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "A1"
+                ],
+                [
+                  2,
+                  10,
+                  "A2"
+                ],
+                [
+                  3,
+                  11,
+                  "A1"
+                ]
+              ]
+            },
+            {
+              "name": "candidate_allocations (illustrative, not a database table)",
+              "headers": [
+                "allocation_id",
+                "screening_id",
+                "seat_code"
+              ],
+              "rows": [
+                [
+                  4,
+                  10,
+                  "A3"
+                ],
+                [
+                  5,
+                  10,
+                  "A1"
+                ],
+                [
+                  6,
+                  11,
+                  "A2"
+                ],
+                [
+                  7,
+                  12,
+                  "A1"
+                ],
+                [
+                  8,
+                  11,
+                  "A1"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write one ALTER TABLE statement adding a composite UNIQUE constraint named uq_screening_seat on (screening_id, seat_code).",
+            "Do not change the primary key, column definitions or existing rows. Do not add separate uniqueness constraints on screening_id or seat_code alone.",
+            "Do not insert the candidate rows. The expected output illustrates whether each candidate would be accepted if tested independently against the original three rows; ALTER TABLE itself does not return this output."
+          ],
+          "output": {
+            "headers": [
+              "allocation_id",
+              "constraint_result"
+            ],
+            "rows": [
+              [
+                4,
+                "Accepted"
+              ],
+              [
+                5,
+                "Rejected"
+              ],
+              [
+                6,
+                "Accepted"
+              ],
+              [
+                7,
+                "Accepted"
+              ],
+              [
+                8,
+                "Rejected"
+              ]
+            ]
+          },
+          "hint": "UNIQUE can enforce uniqueness across a combination of columns. Use ALTER TABLE ... ADD CONSTRAINT ... UNIQUE (column1, column2).",
+          "solution": "ALTER TABLE seat_allocations\nADD CONSTRAINT uq_screening_seat UNIQUE (screening_id, seat_code);",
+          "steps": [
+            "The existing pairs are (10,A1), (10,A2) and (11,A1). Each combination is unique, so adding the constraint succeeds.",
+            "Candidate 4 uses (10,A3), a new combination, so it is accepted. Candidate 5 repeats (10,A1), so it is rejected.",
+            "Candidate 6 uses (11,A2). Although A2 already exists in screening 10, the combination is different, so it is accepted.",
+            "Candidate 7 uses (12,A1), which is also a new pair. Candidate 8 repeats (11,A1), so it is rejected.",
+            "Both columns are NOT NULL, preventing NULL values from bypassing pair uniqueness. The original primary key remains in place, and the ALTER TABLE statement itself returns no result rows."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Measure Player Rank Changes Between Monthly Leaderboards",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "DENSE_RANK",
+            "PARTITION BY",
+            "Window Functions",
+            "INNER JOIN",
+            "Computed Columns"
+          ],
+          "intro": "A gaming platform stores one leaderboard row per player per month, identified by (month_start, player_id). month_start is a DATE storing the first day of the month. points is a non-NULL integer. Rank each month's entire leaderboard by points descending using dense ranks: tied scores share a rank and the next distinct score receives the next consecutive rank.",
+          "tables": [
+            {
+              "name": "monthly_scores",
+              "headers": [
+                "month_start",
+                "player_id",
+                "points"
+              ],
+              "rows": [
+                [
+                  "2026-11-01",
+                  1,
+                  100
+                ],
+                [
+                  "2026-11-01",
+                  2,
+                  90
+                ],
+                [
+                  "2026-11-01",
+                  3,
+                  90
+                ],
+                [
+                  "2026-11-01",
+                  4,
+                  70
+                ],
+                [
+                  "2026-11-01",
+                  5,
+                  60
+                ],
+                [
+                  "2026-11-01",
+                  6,
+                  110
+                ],
+                [
+                  "2026-12-01",
+                  1,
+                  80
+                ],
+                [
+                  "2026-12-01",
+                  2,
+                  120
+                ],
+                [
+                  "2026-12-01",
+                  3,
+                  100
+                ],
+                [
+                  "2026-12-01",
+                  4,
+                  100
+                ],
+                [
+                  "2026-12-01",
+                  5,
+                  60
+                ],
+                [
+                  "2026-12-01",
+                  7,
+                  130
+                ],
+                [
+                  "2026-10-01",
+                  2,
+                  999
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Calculate dense ranks separately for the complete November and December 2026 leaderboards. Players who appear in only one of those months must still influence the ranks for that month.",
+            "Return only players who appear in both November and December 2026, with player_id, november_rank, december_rank and rank_change.",
+            "Define rank_change = november_rank - december_rank, so a positive number means improvement. Include unchanged and worsened ranks too.",
+            "Use a window function. Sort by rank_change descending, then player_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "player_id",
+              "november_rank",
+              "december_rank",
+              "rank_change"
+            ],
+            "rows": [
+              [
+                2,
+                3,
+                2,
+                1
+              ],
+              [
+                4,
+                4,
+                3,
+                1
+              ],
+              [
+                3,
+                3,
+                3,
+                0
+              ],
+              [
+                5,
+                5,
+                5,
+                0
+              ],
+              [
+                1,
+                2,
+                4,
+                -2
+              ]
+            ]
+          },
+          "hint": "Rank all November and December rows in a CTE using DENSE_RANK() OVER (PARTITION BY month_start ORDER BY points DESC). Then self-join the ranked rows by player_id with one alias for each month.",
+          "solution": "WITH ranked AS (\n    SELECT month_start, player_id,\n           DENSE_RANK() OVER (\n               PARTITION BY month_start ORDER BY points DESC\n           ) AS player_rank\n    FROM monthly_scores\n    WHERE month_start IN ('2026-11-01', '2026-12-01')\n)\nSELECT n.player_id,\n       n.player_rank AS november_rank,\n       d.player_rank AS december_rank,\n       CAST(n.player_rank AS SIGNED) - CAST(d.player_rank AS SIGNED) AS rank_change\nFROM ranked n\nJOIN ranked d ON n.player_id = d.player_id\nWHERE n.month_start = '2026-11-01'\n  AND d.month_start = '2026-12-01'\nORDER BY rank_change DESC, n.player_id ASC;",
+          "steps": [
+            "The CTE excludes the October row but keeps every November and December player. PARTITION BY creates independent monthly leaderboards.",
+            "November: player 6 has rank 1, player 1 rank 2, players 2 and 3 share rank 3, player 4 rank 4, and player 5 rank 5. DENSE_RANK does not skip a rank after a tie.",
+            "December: player 7 has rank 1, player 2 rank 2, players 3 and 4 share rank 3, player 1 rank 4, and player 5 rank 5. Do not put player_id in the window ORDER BY because it would break score ties.",
+            "The self-join matches November and December rows for players 1 through 5. Players 6 and 7 do not match both months, but they have already influenced their respective rankings.",
+            "Subtract December rank from November rank: player 1 = -2, player 2 = +1, player 3 = 0, player 4 = +1 and player 5 = 0. Explicit signed casts allow negative differences even when rank values are treated as unsigned.",
+            "Sort by change descending, breaking ties by ascending player_id: players 2, 4, 3, 5, 1."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
