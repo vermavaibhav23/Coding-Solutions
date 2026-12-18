@@ -17190,6 +17190,465 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-19",
+      "day": 33,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Coupons Applicable to a Specific Shopping Cart",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "IS NULL",
+            "Date Filtering",
+            "AND",
+            "OR",
+            "ORDER BY"
+          ],
+          "intro": "An online store is checking coupons for a cart with a subtotal of 1200.00 on 2026-12-19. valid_from and valid_until are DATE columns; a NULL valid_until means the coupon never expires. min_subtotal is required and max_subtotal is optional; NULL max_subtotal means no upper limit. The start date, end date and both subtotal limits are inclusive. discount_amount is a fixed monetary discount, not a percentage. Only ACTIVE coupons can be used.",
+          "tables": [
+            {
+              "name": "coupons",
+              "headers": [
+                "coupon_code",
+                "status",
+                "valid_from",
+                "valid_until",
+                "min_subtotal",
+                "max_subtotal",
+                "discount_amount"
+              ],
+              "rows": [
+                [
+                  "SAVE100",
+                  "ACTIVE",
+                  "2026-12-01",
+                  "2026-12-31",
+                  1000,
+                  2000,
+                  100
+                ],
+                [
+                  "WINTER150",
+                  "ACTIVE",
+                  "2026-12-19",
+                  "2026-12-19",
+                  1200,
+                  1200,
+                  150
+                ],
+                [
+                  "OPEN150",
+                  "ACTIVE",
+                  "2026-11-01",
+                  null,
+                  500,
+                  null,
+                  150
+                ],
+                [
+                  "SMALL80",
+                  "ACTIVE",
+                  "2026-12-01",
+                  null,
+                  100,
+                  1199,
+                  80
+                ],
+                [
+                  "BIG200",
+                  "ACTIVE",
+                  "2026-12-01",
+                  null,
+                  1201,
+                  null,
+                  200
+                ],
+                [
+                  "OLD90",
+                  "ACTIVE",
+                  "2026-11-01",
+                  "2026-12-18",
+                  0,
+                  null,
+                  90
+                ],
+                [
+                  "FUTURE250",
+                  "ACTIVE",
+                  "2026-12-20",
+                  null,
+                  0,
+                  null,
+                  250
+                ],
+                [
+                  "PAUSED300",
+                  "PAUSED",
+                  "2026-12-01",
+                  null,
+                  0,
+                  null,
+                  300
+                ],
+                [
+                  "SAVE50",
+                  "ACTIVE",
+                  "2026-12-01",
+                  "2026-12-19",
+                  0,
+                  null,
+                  50
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return only ACTIVE coupons valid on 2026-12-19 for a cart subtotal of 1200.00. Apply all four inclusive date and subtotal boundaries, accounting for the optional upper limits.",
+            "Return coupon_code and discount_amount.",
+            "Sort by discount_amount descending, then coupon_code ascending."
+          ],
+          "output": {
+            "headers": [
+              "coupon_code",
+              "discount_amount"
+            ],
+            "rows": [
+              [
+                "OPEN150",
+                150
+              ],
+              [
+                "WINTER150",
+                150
+              ],
+              [
+                "SAVE100",
+                100
+              ],
+              [
+                "SAVE50",
+                50
+              ]
+            ]
+          },
+          "hint": "Combine the mandatory comparisons using AND. For each optional upper bound, use a parenthesized OR with IS NULL.",
+          "solution": "SELECT coupon_code, discount_amount\nFROM coupons\nWHERE status = 'ACTIVE'\n  AND valid_from <= '2026-12-19'\n  AND (valid_until IS NULL OR valid_until >= '2026-12-19')\n  AND min_subtotal <= 1200.00\n  AND (max_subtotal IS NULL OR max_subtotal >= 1200.00)\nORDER BY discount_amount DESC, coupon_code ASC;",
+          "steps": [
+            "Start with ACTIVE coupons only. PAUSED300 is removed even though its dates and subtotal limits would otherwise qualify.",
+            "Check valid_from and valid_until against December 19. OLD90 expired on December 18 and FUTURE250 does not start until December 20. WINTER150 and SAVE50 remain eligible on their inclusive expiration date.",
+            "Apply the subtotal bounds. SMALL80 allows at most 1199 and BIG200 requires at least 1201, so both are removed. WINTER150 allows exactly 1200 and therefore qualifies.",
+            "OPEN150 qualifies because both its optional upper bounds are NULL. SAVE100 and SAVE50 also pass every condition.",
+            "Sort the four remaining coupons by discount descending. OPEN150 comes before WINTER150 because their discounts tie and coupon_code is the secondary ascending sort key."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Calculate Complete Product Bundle Assembly Capacity",
+          "difficulty": "Medium",
+          "topics": [
+            "INNER JOIN",
+            "LEFT JOIN",
+            "GROUP BY",
+            "MIN",
+            "FLOOR",
+            "COALESCE",
+            "ORDER BY"
+          ],
+          "intro": "A warehouse sells bundles made from multiple components. bundle_components has one row per (bundle_id, component_id), with a positive integer units_required per complete bundle. Every bundle has at least one component. component_stock has at most one row per component_id, and available_units is a nonnegative integer. Missing inventory rows mean zero units are available. Evaluate each bundle independently against the current stock; do not reserve or share stock across bundles.",
+          "tables": [
+            {
+              "name": "bundles",
+              "headers": [
+                "bundle_id",
+                "bundle_name"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Desk Kit"
+                ],
+                [
+                  2,
+                  "Travel Kit"
+                ],
+                [
+                  3,
+                  "Camera Kit"
+                ],
+                [
+                  4,
+                  "Cable Kit"
+                ]
+              ]
+            },
+            {
+              "name": "bundle_components",
+              "headers": [
+                "bundle_id",
+                "component_id",
+                "units_required"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  2
+                ],
+                [
+                  1,
+                  102,
+                  1
+                ],
+                [
+                  2,
+                  101,
+                  1
+                ],
+                [
+                  2,
+                  103,
+                  3
+                ],
+                [
+                  3,
+                  102,
+                  2
+                ],
+                [
+                  3,
+                  104,
+                  1
+                ],
+                [
+                  4,
+                  105,
+                  2
+                ],
+                [
+                  4,
+                  103,
+                  1
+                ]
+              ]
+            },
+            {
+              "name": "component_stock",
+              "headers": [
+                "component_id",
+                "available_units"
+              ],
+              "rows": [
+                [
+                  101,
+                  9
+                ],
+                [
+                  102,
+                  10
+                ],
+                [
+                  103,
+                  8
+                ],
+                [
+                  105,
+                  0
+                ],
+                [
+                  106,
+                  100
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Calculate how many complete units of each bundle can be assembled from its required components. Ignore partial bundles.",
+            "Treat a missing component_stock row as zero available units. Include bundles whose assembly capacity is zero.",
+            "Return bundle_id, bundle_name and max_bundles, sorted by max_bundles descending, then bundle_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "bundle_id",
+              "bundle_name",
+              "max_bundles"
+            ],
+            "rows": [
+              [
+                1,
+                "Desk Kit",
+                4
+              ],
+              [
+                2,
+                "Travel Kit",
+                2
+              ],
+              [
+                3,
+                "Camera Kit",
+                0
+              ],
+              [
+                4,
+                "Cable Kit",
+                0
+              ]
+            ]
+          },
+          "hint": "For each component, divide available units by units_required and take FLOOR. A bundle is limited by its least available required component. Use a LEFT JOIN to inventory so missing components are not lost.",
+          "solution": "SELECT b.bundle_id, b.bundle_name,\n       MIN(FLOOR(COALESCE(s.available_units, 0) / c.units_required)) AS max_bundles\nFROM bundles b\nJOIN bundle_components c ON c.bundle_id = b.bundle_id\nLEFT JOIN component_stock s ON s.component_id = c.component_id\nGROUP BY b.bundle_id, b.bundle_name\nORDER BY max_bundles DESC, b.bundle_id ASC;",
+          "steps": [
+            "Join each bundle to all its required components. The LEFT JOIN keeps component 104 even though it has no stock row. COALESCE converts its missing available_units to zero.",
+            "Desk Kit needs 2 units of component 101 and 1 of 102. FLOOR(9/2) = 4 and FLOOR(10/1) = 10. MIN(4,10) = 4 complete kits.",
+            "Travel Kit needs 1 unit of 101 and 3 of 103. Its capacities are FLOOR(9/1) = 9 and FLOOR(8/3) = 2. The minimum is 2.",
+            "Camera Kit has capacities FLOOR(10/2) = 5 and FLOOR(0/1) = 0, so it cannot be assembled. Cable Kit has capacities FLOOR(0/2) = 0 and FLOOR(8/1) = 8, so it also has zero capacity.",
+            "Group by bundle ID and name to obtain one row per bundle. Component 106 is not needed by any bundle and does not affect the result. Stock is evaluated independently for each bundle.",
+            "Sort by max_bundles descending, using bundle_id ascending to order the two zero-capacity bundles."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Generate Monthly Installment Schedules With Exact Cent Totals",
+          "difficulty": "Medium",
+          "topics": [
+            "Recursive CTE",
+            "UNION ALL",
+            "DATE_ADD",
+            "Integer Division",
+            "CASE",
+            "Computed Columns",
+            "ORDER BY"
+          ],
+          "intro": "A billing service stores installment plans with a unique plan_id, a non-NULL DATE first_due_date, a positive integer installment_count (at most 12), and a positive integer total_cents. Generate one row for each installment. Each due date is calculated from the ORIGINAL first_due_date by adding the installment number minus one calendar months. MySQL adjusts dates to the destination month's last day when necessary; this adjustment must not shift later dates. The amount for every installment except the last is total_cents DIV installment_count; the final installment receives the remaining cents so the amounts sum exactly to total_cents.",
+          "tables": [
+            {
+              "name": "installment_plans",
+              "headers": [
+                "plan_id",
+                "first_due_date",
+                "installment_count",
+                "total_cents"
+              ],
+              "rows": [
+                [
+                  11,
+                  "2027-01-31",
+                  3,
+                  10000
+                ],
+                [
+                  12,
+                  "2027-01-30",
+                  2,
+                  5000
+                ],
+                [
+                  13,
+                  "2027-02-15",
+                  1,
+                  999
+                ],
+                [
+                  14,
+                  "2028-01-31",
+                  3,
+                  1001
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use a recursive CTE to generate exactly installment_count rows for every plan. Number installments starting at 1.",
+            "Compute due_date by adding zero months for the first installment, one month for the second, and so on, always to the original first_due_date.",
+            "Compute amount_cents using integer division, placing any remainder in the final installment only.",
+            "Return plan_id, installment_no, due_date and amount_cents, sorted by plan_id ascending, then installment_no ascending."
+          ],
+          "output": {
+            "headers": [
+              "plan_id",
+              "installment_no",
+              "due_date",
+              "amount_cents"
+            ],
+            "rows": [
+              [
+                11,
+                1,
+                "2027-01-31",
+                3333
+              ],
+              [
+                11,
+                2,
+                "2027-02-28",
+                3333
+              ],
+              [
+                11,
+                3,
+                "2027-03-31",
+                3334
+              ],
+              [
+                12,
+                1,
+                "2027-01-30",
+                2500
+              ],
+              [
+                12,
+                2,
+                "2027-02-28",
+                2500
+              ],
+              [
+                13,
+                1,
+                "2027-02-15",
+                999
+              ],
+              [
+                14,
+                1,
+                "2028-01-31",
+                333
+              ],
+              [
+                14,
+                2,
+                "2028-02-29",
+                333
+              ],
+              [
+                14,
+                3,
+                "2028-03-31",
+                335
+              ]
+            ]
+          },
+          "hint": "Start the recursive CTE with a month_offset of 0 for every plan. Increase it by 1 while the next offset is less than installment_count. Use DATE_ADD(first_due_date, INTERVAL month_offset MONTH), DIV and MOD.",
+          "solution": "WITH RECURSIVE schedule_rows AS (\n    SELECT plan_id, first_due_date, installment_count, total_cents,\n           0 AS month_offset\n    FROM installment_plans\n    UNION ALL\n    SELECT plan_id, first_due_date, installment_count, total_cents,\n           month_offset + 1\n    FROM schedule_rows\n    WHERE month_offset + 1 < installment_count\n)\nSELECT plan_id, month_offset + 1 AS installment_no,\n       DATE_ADD(first_due_date, INTERVAL month_offset MONTH) AS due_date,\n       (total_cents DIV installment_count)\n         + CASE WHEN month_offset + 1 = installment_count\n                THEN MOD(total_cents, installment_count)\n                ELSE 0 END AS amount_cents\nFROM schedule_rows\nORDER BY plan_id ASC, installment_no ASC;",
+          "steps": [
+            "The anchor query creates one row with month_offset = 0 for each of the four plans. These represent their first installments.",
+            "The recursive query produces offset 1 for plans 11, 12 and 14, and then offset 2 for plans 11 and 14. Plan 13 stops immediately because its installment_count is 1. The total is 9 rows.",
+            "Calculate each due date using the original first_due_date. Plan 11 has January 31, February 28 and March 31, not March 28. Plan 12 has January 30 and February 28. Plan 14 is in leap year 2028, so February 29 is valid and March returns to the 31st.",
+            "Plan 11: 10000 DIV 3 = 3333 with a remainder of 1. The first two installments are 3333 cents and the last is 3334, totaling 10000.",
+            "Plan 12 splits 5000 into two equal payments of 2500; plan 13 has one payment of 999. Plan 14 splits 1001 into 333, 333 and 335 because the remainder of 2 goes to the last payment.",
+            "Add 1 to month_offset for the displayed installment_no, then sort by plan_id and installment_no."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
