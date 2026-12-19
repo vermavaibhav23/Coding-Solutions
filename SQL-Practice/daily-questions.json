@@ -17649,6 +17649,515 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-20",
+      "day": 34,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Fetch the Next Page of Products Using a Composite Cursor",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "AND",
+            "OR",
+            "ORDER BY",
+            "LIMIT",
+            "Keyset Pagination"
+          ],
+          "intro": "An e-commerce API lists ACTIVE products by created_at descending, then product_id descending. product_id is a unique integer, and created_at is a non-NULL DATETIME. The previous page ended at created_at = '2026-12-18 10:00:00', product_id = 105. Return the next page of at most five ACTIVE products using this exclusive cursor rather than OFFSET. Assume the data does not change between pages.",
+          "tables": [
+            {
+              "name": "products",
+              "headers": [
+                "product_id",
+                "product_name",
+                "status",
+                "created_at"
+              ],
+              "rows": [
+                [
+                  120,
+                  "Mouse",
+                  "ACTIVE",
+                  "2026-12-19 09:00:00"
+                ],
+                [
+                  109,
+                  "Keyboard",
+                  "ACTIVE",
+                  "2026-12-18 10:00:00"
+                ],
+                [
+                  105,
+                  "Monitor",
+                  "ACTIVE",
+                  "2026-12-18 10:00:00"
+                ],
+                [
+                  104,
+                  "Webcam",
+                  "ACTIVE",
+                  "2026-12-18 10:00:00"
+                ],
+                [
+                  103,
+                  "Headset",
+                  "INACTIVE",
+                  "2026-12-18 10:00:00"
+                ],
+                [
+                  102,
+                  "Stand",
+                  "ACTIVE",
+                  "2026-12-18 10:00:00"
+                ],
+                [
+                  110,
+                  "Cable",
+                  "ACTIVE",
+                  "2026-12-18 09:00:00"
+                ],
+                [
+                  101,
+                  "Adapter",
+                  "ACTIVE",
+                  "2026-12-18 09:00:00"
+                ],
+                [
+                  115,
+                  "Dock",
+                  "INACTIVE",
+                  "2026-12-17 14:00:00"
+                ],
+                [
+                  108,
+                  "Charger",
+                  "ACTIVE",
+                  "2026-12-17 14:00:00"
+                ],
+                [
+                  99,
+                  "Case",
+                  "ACTIVE",
+                  "2026-12-16 08:00:00"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return only ACTIVE products strictly after the given cursor in the existing descending sort order. Exclude the cursor row itself.",
+            "Return product_id, product_name and created_at. Sort by created_at descending, then product_id descending.",
+            "Return at most five rows without using OFFSET."
+          ],
+          "output": {
+            "headers": [
+              "product_id",
+              "product_name",
+              "created_at"
+            ],
+            "rows": [
+              [
+                104,
+                "Webcam",
+                "2026-12-18 10:00:00"
+              ],
+              [
+                102,
+                "Stand",
+                "2026-12-18 10:00:00"
+              ],
+              [
+                110,
+                "Cable",
+                "2026-12-18 09:00:00"
+              ],
+              [
+                101,
+                "Adapter",
+                "2026-12-18 09:00:00"
+              ],
+              [
+                108,
+                "Charger",
+                "2026-12-17 14:00:00"
+              ]
+            ]
+          },
+          "hint": "For descending pagination, a row follows the cursor if its timestamp is older, or its timestamp is equal and its ID is smaller. Put the OR conditions in parentheses before applying the ACTIVE filter.",
+          "solution": "SELECT product_id, product_name, created_at\nFROM products\nWHERE status = 'ACTIVE'\n  AND (created_at < '2026-12-18 10:00:00'\n       OR (created_at = '2026-12-18 10:00:00' AND product_id < 105))\nORDER BY created_at DESC, product_id DESC\nLIMIT 5;",
+          "steps": [
+            "Filter out INACTIVE products 103 and 115.",
+            "At the cursor timestamp, product 109 appears before the cursor, and product 105 is the cursor itself. Only active products 104 and 102 at this timestamp follow the cursor.",
+            "All older active products follow the cursor, regardless of their IDs. That includes 110, 101, 108 and 99. Product 120 is newer and is excluded.",
+            "Sort the six eligible rows by timestamp descending and use product_id descending for timestamp ties. The ID order is 104, 102, 110, 101, 108, 99.",
+            "LIMIT 5 returns the first five rows. Product 99 remains available for a later page."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Completed Orders Sourced From a Single Supplier",
+          "difficulty": "Medium",
+          "topics": [
+            "INNER JOIN",
+            "GROUP BY",
+            "HAVING",
+            "COUNT DISTINCT",
+            "SUM",
+            "ORDER BY"
+          ],
+          "intro": "A marketplace tracks customer orders and their product line items. Each product belongs to exactly one supplier (supplier_id is non-NULL), and every order_items.product_id references a valid product. Each line has a positive integer quantity. The fulfillment team wants completed, nonempty orders whose entire contents come from exactly one supplier, even if an order has several different products from that supplier.",
+          "tables": [
+            {
+              "name": "orders",
+              "headers": [
+                "order_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  201,
+                  "COMPLETED"
+                ],
+                [
+                  202,
+                  "COMPLETED"
+                ],
+                [
+                  203,
+                  "COMPLETED"
+                ],
+                [
+                  204,
+                  "CANCELLED"
+                ],
+                [
+                  205,
+                  "COMPLETED"
+                ],
+                [
+                  206,
+                  "COMPLETED"
+                ]
+              ]
+            },
+            {
+              "name": "products",
+              "headers": [
+                "product_id",
+                "supplier_id"
+              ],
+              "rows": [
+                [
+                  11,
+                  1
+                ],
+                [
+                  12,
+                  1
+                ],
+                [
+                  13,
+                  2
+                ],
+                [
+                  14,
+                  2
+                ],
+                [
+                  15,
+                  3
+                ]
+              ]
+            },
+            {
+              "name": "order_items",
+              "headers": [
+                "line_id",
+                "order_id",
+                "product_id",
+                "quantity"
+              ],
+              "rows": [
+                [
+                  1,
+                  201,
+                  11,
+                  2
+                ],
+                [
+                  2,
+                  201,
+                  12,
+                  3
+                ],
+                [
+                  3,
+                  202,
+                  11,
+                  1
+                ],
+                [
+                  4,
+                  202,
+                  13,
+                  5
+                ],
+                [
+                  5,
+                  203,
+                  14,
+                  4
+                ],
+                [
+                  6,
+                  203,
+                  13,
+                  1
+                ],
+                [
+                  7,
+                  204,
+                  15,
+                  8
+                ],
+                [
+                  8,
+                  206,
+                  15,
+                  2
+                ],
+                [
+                  9,
+                  206,
+                  15,
+                  1
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return only COMPLETED orders that contain at least one line item and exactly one distinct supplier across all their line items.",
+            "For every qualifying order, return order_id, supplier_id and total_units (the sum of all line quantities, including repeated products).",
+            "Sort by total_units descending, then order_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "order_id",
+              "supplier_id",
+              "total_units"
+            ],
+            "rows": [
+              [
+                201,
+                1,
+                5
+              ],
+              [
+                203,
+                2,
+                5
+              ],
+              [
+                206,
+                3,
+                3
+              ]
+            ]
+          },
+          "hint": "Join orders to line items and products, group by order_id, and use HAVING COUNT(DISTINCT supplier_id) = 1. Once the group has only one distinct supplier, MIN(supplier_id) returns that supplier safely.",
+          "solution": "SELECT o.order_id, MIN(p.supplier_id) AS supplier_id,\n       SUM(i.quantity) AS total_units\nFROM orders o\nJOIN order_items i ON i.order_id = o.order_id\nJOIN products p ON p.product_id = i.product_id\nWHERE o.status = 'COMPLETED'\nGROUP BY o.order_id\nHAVING COUNT(DISTINCT p.supplier_id) = 1\nORDER BY total_units DESC, o.order_id ASC;",
+          "steps": [
+            "Join orders to their line items and then to products. Order 205 has no items and therefore produces no joined rows.",
+            "WHERE removes order 204 because it is CANCELLED, even though it contains a single supplier.",
+            "Order 201 contains products 11 and 12, both from supplier 1. Its distinct supplier count is 1 and its quantity sum is 2 + 3 = 5.",
+            "Order 202 contains supplier 1 and supplier 2, so its distinct supplier count is 2. HAVING removes it.",
+            "Order 203 contains two products from supplier 2 and totals 4 + 1 = 5 units. Order 206 contains two lines of product 15 from supplier 3 and totals 2 + 1 = 3 units.",
+            "Every remaining group has exactly one supplier, so MIN(supplier_id) returns that ID. Sort the two five-unit orders by order_id, then return order 206."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find All Most Frequent Resolution Times per Support Team",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "WHERE",
+            "GROUP BY",
+            "COUNT",
+            "DENSE_RANK",
+            "PARTITION BY",
+            "Window Functions"
+          ],
+          "intro": "A support analytics table has one row per ticket. resolution_minutes is a nullable integer representing the time taken to resolve a ticket. A team's most frequent resolution time (statistical mode) is the duration shared by the greatest number of its CLOSED tickets with a non-NULL resolution_minutes. A team may have multiple equally frequent modes; return all of them. Teams without eligible tickets should not appear.",
+          "tables": [
+            {
+              "name": "support_tickets",
+              "headers": [
+                "ticket_id",
+                "team_id",
+                "status",
+                "resolution_minutes"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "CLOSED",
+                  15
+                ],
+                [
+                  2,
+                  10,
+                  "CLOSED",
+                  15
+                ],
+                [
+                  3,
+                  10,
+                  "CLOSED",
+                  30
+                ],
+                [
+                  4,
+                  10,
+                  "CLOSED",
+                  30
+                ],
+                [
+                  5,
+                  10,
+                  "CLOSED",
+                  45
+                ],
+                [
+                  6,
+                  10,
+                  "OPEN",
+                  45
+                ],
+                [
+                  7,
+                  10,
+                  "CLOSED",
+                  null
+                ],
+                [
+                  8,
+                  20,
+                  "CLOSED",
+                  10
+                ],
+                [
+                  9,
+                  20,
+                  "CLOSED",
+                  10
+                ],
+                [
+                  10,
+                  20,
+                  "CLOSED",
+                  10
+                ],
+                [
+                  11,
+                  20,
+                  "CLOSED",
+                  20
+                ],
+                [
+                  12,
+                  20,
+                  "CLOSED",
+                  20
+                ],
+                [
+                  13,
+                  30,
+                  "CLOSED",
+                  60
+                ],
+                [
+                  14,
+                  30,
+                  "CLOSED",
+                  90
+                ],
+                [
+                  15,
+                  40,
+                  "OPEN",
+                  5
+                ],
+                [
+                  16,
+                  40,
+                  "CLOSED",
+                  null
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use only CLOSED tickets with a non-NULL resolution_minutes.",
+            "Count the tickets for each distinct combination of team_id and resolution_minutes. Find the duration or durations with the greatest ticket count within each team.",
+            "Return team_id, resolution_minutes and ticket_count for every tied maximum. Sort by team_id ascending, then resolution_minutes ascending."
+          ],
+          "output": {
+            "headers": [
+              "team_id",
+              "resolution_minutes",
+              "ticket_count"
+            ],
+            "rows": [
+              [
+                10,
+                15,
+                2
+              ],
+              [
+                10,
+                30,
+                2
+              ],
+              [
+                20,
+                10,
+                3
+              ],
+              [
+                30,
+                60,
+                1
+              ],
+              [
+                30,
+                90,
+                1
+              ]
+            ]
+          },
+          "hint": "First aggregate frequencies in a CTE. In a second CTE, rank durations within each team by ticket_count descending using DENSE_RANK. Keep rank 1 so ties are not lost.",
+          "solution": "WITH frequencies AS (\n    SELECT team_id, resolution_minutes, COUNT(*) AS ticket_count\n    FROM support_tickets\n    WHERE status = 'CLOSED' AND resolution_minutes IS NOT NULL\n    GROUP BY team_id, resolution_minutes\n), ranked AS (\n    SELECT team_id, resolution_minutes, ticket_count,\n           DENSE_RANK() OVER (PARTITION BY team_id ORDER BY ticket_count DESC) AS freq_rank\n    FROM frequencies\n)\nSELECT team_id, resolution_minutes, ticket_count\nFROM ranked\nWHERE freq_rank = 1\nORDER BY team_id ASC, resolution_minutes ASC;",
+          "steps": [
+            "Remove OPEN tickets 6 and 15 and CLOSED tickets 7 and 16 with NULL resolution_minutes. Team 40 has no eligible tickets left.",
+            "Group eligible tickets by team_id and resolution_minutes. Team 10 has frequency 2 for 15 minutes, 2 for 30 minutes, and 1 for 45 minutes.",
+            "Team 20 has frequency 3 for 10 minutes and 2 for 20 minutes. Team 30 has frequency 1 for 60 minutes and 1 for 90 minutes.",
+            "DENSE_RANK starts from 1 independently for each team. For team 10, both 15 and 30 minutes get rank 1. The 45-minute duration gets rank 2.",
+            "For team 20 only 10 minutes gets rank 1. For team 30 both durations get rank 1. Using ROW_NUMBER instead would arbitrarily discard tied modes.",
+            "Filter the ranked CTE to freq_rank = 1 and sort the five resulting rows by team_id and resolution_minutes."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
