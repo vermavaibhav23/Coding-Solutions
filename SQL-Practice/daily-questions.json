@@ -18158,6 +18158,481 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-21",
+      "day": 35,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Report Payment Method Success Rates Including Unused Methods",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "LEFT JOIN",
+            "GROUP BY",
+            "COUNT",
+            "CASE",
+            "ROUND",
+            "NULLIF"
+          ],
+          "intro": "A checkout service has a payment_methods lookup table and a payments table. Every payment has one valid method_id, a non-NULL DATE paid_on recording its attempt date, a unique payment_id and status SUCCESS, FAILED or PENDING. Report all enabled methods for December 2026, even those with no attempts during that month. The success rate is successful attempts divided by all attempts, expressed as a percentage.",
+          "tables": [
+            {
+              "name": "payment_methods",
+              "headers": [
+                "method_id",
+                "method_name",
+                "is_enabled"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Card",
+                  1
+                ],
+                [
+                  2,
+                  "Wallet",
+                  1
+                ],
+                [
+                  3,
+                  "Bank",
+                  1
+                ],
+                [
+                  4,
+                  "Cash",
+                  0
+                ],
+                [
+                  5,
+                  "Voucher",
+                  1
+                ]
+              ]
+            },
+            {
+              "name": "payments",
+              "headers": [
+                "payment_id",
+                "method_id",
+                "paid_on",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  "2026-12-01",
+                  "SUCCESS"
+                ],
+                [
+                  102,
+                  1,
+                  "2026-12-09",
+                  "FAILED"
+                ],
+                [
+                  103,
+                  1,
+                  "2026-12-31",
+                  "SUCCESS"
+                ],
+                [
+                  104,
+                  1,
+                  "2027-01-01",
+                  "SUCCESS"
+                ],
+                [
+                  105,
+                  2,
+                  "2026-12-05",
+                  "FAILED"
+                ],
+                [
+                  106,
+                  2,
+                  "2026-12-08",
+                  "PENDING"
+                ],
+                [
+                  107,
+                  3,
+                  "2026-11-30",
+                  "SUCCESS"
+                ],
+                [
+                  108,
+                  4,
+                  "2026-12-02",
+                  "SUCCESS"
+                ],
+                [
+                  109,
+                  5,
+                  "2026-12-10",
+                  "SUCCESS"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return one row per enabled payment method (is_enabled = 1), including methods with zero December attempts.",
+            "Count all December 2026 attempts as total_attempts, and count only SUCCESS attempts as successful_attempts. PENDING and FAILED attempts are included in the denominator.",
+            "Return method_id, method_name, total_attempts, successful_attempts, and success_pct rounded to two decimal places. Return NULL for success_pct when total_attempts is zero.",
+            "Sort by method_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "method_id",
+              "method_name",
+              "total_attempts",
+              "successful_attempts",
+              "success_pct"
+            ],
+            "rows": [
+              [
+                1,
+                "Card",
+                3,
+                2,
+                66.67
+              ],
+              [
+                2,
+                "Wallet",
+                2,
+                0,
+                0
+              ],
+              [
+                3,
+                "Bank",
+                0,
+                0,
+                null
+              ],
+              [
+                5,
+                "Voucher",
+                1,
+                1,
+                100
+              ]
+            ]
+          },
+          "hint": "Put the December date range in the LEFT JOIN condition rather than WHERE. Count a non-NULL payment ID, not COUNT(*). Use conditional aggregation for successes and NULLIF to protect the denominator.",
+          "solution": "SELECT m.method_id, m.method_name,\n       COUNT(p.payment_id) AS total_attempts,\n       SUM(CASE WHEN p.status = 'SUCCESS' THEN 1 ELSE 0 END) AS successful_attempts,\n       ROUND(100.0 * SUM(CASE WHEN p.status = 'SUCCESS' THEN 1 ELSE 0 END)\n             / NULLIF(COUNT(p.payment_id), 0), 2) AS success_pct\nFROM payment_methods m\nLEFT JOIN payments p ON p.method_id = m.method_id\n    AND p.paid_on >= '2026-12-01' AND p.paid_on < '2027-01-01'\nWHERE m.is_enabled = 1\nGROUP BY m.method_id, m.method_name\nORDER BY m.method_id;",
+          "steps": [
+            "Keep enabled methods 1, 2, 3 and 5. The Cash method is disabled.",
+            "The LEFT JOIN matches only December attempts. Payment 104 is in January and 107 is in November, so neither matches. Bank remains as an unmatched row with NULL payment fields.",
+            "Card has three attempts, two successes: 100 × 2 / 3 = 66.67% after rounding.",
+            "Wallet has two attempts, including its PENDING attempt, but no successes. Its rate is 0%.",
+            "Bank has zero attempts because COUNT(payment_id) ignores the NULL joined ID. The CASE sum is zero, and NULLIF(0, 0) makes its percentage NULL. Voucher has one success out of one attempt, or 100%.",
+            "Group and sort by method_id to obtain the four expected rows."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Preserve Tickets When Their Assigned Agent Is Deleted",
+          "difficulty": "Medium",
+          "topics": [
+            "ALTER TABLE",
+            "FOREIGN KEY",
+            "ON DELETE SET NULL",
+            "Referential Integrity",
+            "DDL"
+          ],
+          "intro": "A help desk has existing InnoDB tables agents and tickets. agents.agent_id and tickets.ticket_id are INT PRIMARY KEY columns; tickets.agent_id is a nullable INT of the same signedness as agents.agent_id. There is currently no foreign key on tickets.agent_id. All existing non-NULL assignments reference valid agents. The business requires tickets to survive deletion of an agent, becoming unassigned automatically. New non-NULL assignments must reference existing agents.",
+          "tables": [
+            {
+              "name": "agents",
+              "headers": [
+                "agent_id",
+                "agent_name"
+              ],
+              "rows": [
+                [
+                  10,
+                  "Asha"
+                ],
+                [
+                  20,
+                  "Ravi"
+                ],
+                [
+                  30,
+                  "Mina"
+                ]
+              ]
+            },
+            {
+              "name": "tickets",
+              "headers": [
+                "ticket_id",
+                "agent_id",
+                "subject"
+              ],
+              "rows": [
+                [
+                  101,
+                  10,
+                  "Login"
+                ],
+                [
+                  102,
+                  20,
+                  "Refund"
+                ],
+                [
+                  103,
+                  10,
+                  "Delivery"
+                ],
+                [
+                  104,
+                  null,
+                  "Billing"
+                ],
+                [
+                  105,
+                  30,
+                  "Account"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write one ALTER TABLE statement adding a foreign key constraint named fk_tickets_agent on tickets.agent_id referencing agents.agent_id.",
+            "Configure the foreign key so deleting an agent automatically sets the referencing tickets.agent_id values to NULL; the tickets themselves must remain.",
+            "Do not delete any rows or change column definitions. The expected output illustrates the tickets table if agent 10 were subsequently deleted by a separate operation; the ALTER TABLE itself returns no result rows."
+          ],
+          "output": {
+            "headers": [
+              "ticket_id",
+              "agent_id",
+              "subject"
+            ],
+            "rows": [
+              [
+                101,
+                null,
+                "Login"
+              ],
+              [
+                102,
+                20,
+                "Refund"
+              ],
+              [
+                103,
+                null,
+                "Delivery"
+              ],
+              [
+                104,
+                null,
+                "Billing"
+              ],
+              [
+                105,
+                30,
+                "Account"
+              ]
+            ]
+          },
+          "hint": "Use ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY ... REFERENCES ... ON DELETE SET NULL. The referencing column must allow NULL.",
+          "solution": "ALTER TABLE tickets\nADD CONSTRAINT fk_tickets_agent\nFOREIGN KEY (agent_id) REFERENCES agents (agent_id)\nON DELETE SET NULL;",
+          "steps": [
+            "agents.agent_id is a primary key and tickets.agent_id has a compatible nullable type, so it can reference the parent column.",
+            "Existing ticket assignments 10, 20 and 30 all reference existing agents; the NULL assignment is valid too.",
+            "The foreign key prevents new non-NULL assignments to nonexistent agents.",
+            "If agent 10 is later deleted, ON DELETE SET NULL clears the agent_id on tickets 101 and 103 automatically, without deleting those tickets.",
+            "Tickets 102, 104 and 105 remain unchanged. The expected output illustrates that hypothetical future state, not a result set produced by ALTER TABLE."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find Nondominated Shipping Options per Route",
+          "difficulty": "Medium",
+          "topics": [
+            "Correlated Subquery",
+            "NOT EXISTS",
+            "AND",
+            "OR",
+            "WHERE"
+          ],
+          "intro": "A logistics application offers several shipping options on each route. Each option has a unique option_id, non-NULL route_id, non-NULL positive integer fee and delivery_days, and is_active equal to 0 or 1. Customers prefer lower fees and shorter delivery times. An active option is dominated if another active option on the same route is no worse on both fee and delivery_days and strictly better on at least one. Return active options that are not dominated. Identical fee and delivery time do not dominate each other.",
+          "tables": [
+            {
+              "name": "shipping_options",
+              "headers": [
+                "option_id",
+                "route_id",
+                "fee",
+                "delivery_days",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  100,
+                  5,
+                  1
+                ],
+                [
+                  2,
+                  10,
+                  120,
+                  3,
+                  1
+                ],
+                [
+                  3,
+                  10,
+                  130,
+                  5,
+                  1
+                ],
+                [
+                  4,
+                  10,
+                  100,
+                  6,
+                  1
+                ],
+                [
+                  5,
+                  10,
+                  120,
+                  3,
+                  1
+                ],
+                [
+                  6,
+                  10,
+                  80,
+                  2,
+                  0
+                ],
+                [
+                  7,
+                  20,
+                  90,
+                  4,
+                  1
+                ],
+                [
+                  8,
+                  20,
+                  90,
+                  2,
+                  1
+                ],
+                [
+                  9,
+                  20,
+                  110,
+                  1,
+                  1
+                ],
+                [
+                  10,
+                  20,
+                  120,
+                  2,
+                  1
+                ],
+                [
+                  11,
+                  30,
+                  50,
+                  7,
+                  1
+                ],
+                [
+                  12,
+                  40,
+                  40,
+                  1,
+                  0
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return only active shipping options that have no dominating active option on the same route.",
+            "A dominating option must have fee less than or equal to the current option's fee AND delivery_days less than or equal to the current option's delivery_days, with at least one of those two comparisons strictly less.",
+            "Keep all tied options with identical fee and delivery time if neither is dominated by another option. Ignore inactive competitors and competitors from other routes.",
+            "Return route_id, option_id, fee, delivery_days. Sort by route_id ascending, fee ascending, delivery_days ascending, then option_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "route_id",
+              "option_id",
+              "fee",
+              "delivery_days"
+            ],
+            "rows": [
+              [
+                10,
+                1,
+                100,
+                5
+              ],
+              [
+                10,
+                2,
+                120,
+                3
+              ],
+              [
+                10,
+                5,
+                120,
+                3
+              ],
+              [
+                20,
+                8,
+                90,
+                2
+              ],
+              [
+                20,
+                9,
+                110,
+                1
+              ],
+              [
+                30,
+                11,
+                50,
+                7
+              ]
+            ]
+          },
+          "hint": "For every active outer row, use NOT EXISTS to look for an active row on the same route that satisfies both non-strict comparisons plus at least one strict comparison.",
+          "solution": "SELECT s.route_id, s.option_id, s.fee, s.delivery_days\nFROM shipping_options s\nWHERE s.is_active = 1\n  AND NOT EXISTS (\n      SELECT 1\n      FROM shipping_options c\n      WHERE c.route_id = s.route_id AND c.is_active = 1\n        AND c.fee <= s.fee AND c.delivery_days <= s.delivery_days\n        AND (c.fee < s.fee OR c.delivery_days < s.delivery_days)\n  )\nORDER BY s.route_id, s.fee, s.delivery_days, s.option_id;",
+          "steps": [
+            "The outer WHERE excludes inactive options 6 and 12. The subquery also ignores inactive options, so option 6 cannot dominate any route 10 option.",
+            "For route 10, option 1 dominates option 3 (cheaper with equal delivery time) and option 4 (equal fee with faster delivery).",
+            "Option 1 and options 2 and 5 are trade-offs: option 1 is cheaper, but options 2 and 5 are faster. Options 2 and 5 tie exactly and neither dominates the other.",
+            "For route 20, option 8 dominates option 7 (same fee, faster) and option 10 (cheaper, same delivery time). Option 9 is faster but more expensive than 8, so both survive.",
+            "Option 11 has no active competitor on route 30 and survives. Route 40 has no active options.",
+            "NOT EXISTS retains exactly options 1, 2, 5, 8, 9 and 11. The final ORDER BY arranges them as shown."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
