@@ -18633,6 +18633,625 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-22",
+      "day": 36,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Detect Invalid Order Lifecycle Timestamps",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "CASE",
+            "IS NULL",
+            "DATETIME",
+            "Computed Columns",
+            "ORDER BY"
+          ],
+          "intro": "An order service records placed_at, shipped_at and delivered_at as DATETIME values. placed_at is always non-NULL, while the other two can be NULL. The status is one of PLACED, SHIPPED or DELIVERED. Valid PLACED orders have neither later timestamp. Valid SHIPPED orders have a shipping timestamp no earlier than placed_at and no delivery timestamp. Valid DELIVERED orders have both timestamps, with placed_at <= shipped_at <= delivered_at. Equal timestamps are permitted. Audit the invalid orders.",
+          "tables": [
+            {
+              "name": "orders",
+              "headers": [
+                "order_id",
+                "status",
+                "placed_at",
+                "shipped_at",
+                "delivered_at"
+              ],
+              "rows": [
+                [
+                  101,
+                  "PLACED",
+                  "2026-12-01 09:00:00",
+                  null,
+                  null
+                ],
+                [
+                  102,
+                  "PLACED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 10:00:00",
+                  null
+                ],
+                [
+                  103,
+                  "SHIPPED",
+                  "2026-12-01 09:00:00",
+                  null,
+                  null
+                ],
+                [
+                  104,
+                  "SHIPPED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 08:00:00",
+                  null
+                ],
+                [
+                  105,
+                  "SHIPPED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 09:00:00",
+                  null
+                ],
+                [
+                  106,
+                  "DELIVERED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 10:00:00",
+                  "2026-12-01 10:00:00"
+                ],
+                [
+                  107,
+                  "DELIVERED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 11:00:00",
+                  "2026-12-01 10:00:00"
+                ],
+                [
+                  108,
+                  "DELIVERED",
+                  "2026-12-01 09:00:00",
+                  null,
+                  "2026-12-01 10:00:00"
+                ],
+                [
+                  109,
+                  "SHIPPED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 10:00:00",
+                  "2026-12-01 11:00:00"
+                ],
+                [
+                  110,
+                  "DELIVERED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 08:00:00",
+                  null
+                ],
+                [
+                  111,
+                  "DELIVERED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 10:00:00",
+                  null
+                ],
+                [
+                  112,
+                  "DELIVERED",
+                  "2026-12-01 09:00:00",
+                  "2026-12-01 08:00:00",
+                  "2026-12-01 10:00:00"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return only orders with invalid lifecycle timestamps under the rules in the introduction.",
+            "Return order_id, status and issue. Assign exactly one issue per invalid row using the following priority: for PLACED, UNEXPECTED_TIMESTAMP if either later timestamp exists; for SHIPPED, MISSING_TIMESTAMP if shipped_at is NULL, otherwise CHRONOLOGY if shipped_at is earlier than placed_at, otherwise UNEXPECTED_TIMESTAMP if delivered_at exists; for DELIVERED, MISSING_TIMESTAMP if either later timestamp is NULL, otherwise CHRONOLOGY if either timestamp is out of sequence.",
+            "Sort by order_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "order_id",
+              "status",
+              "issue"
+            ],
+            "rows": [
+              [
+                102,
+                "PLACED",
+                "UNEXPECTED_TIMESTAMP"
+              ],
+              [
+                103,
+                "SHIPPED",
+                "MISSING_TIMESTAMP"
+              ],
+              [
+                104,
+                "SHIPPED",
+                "CHRONOLOGY"
+              ],
+              [
+                107,
+                "DELIVERED",
+                "CHRONOLOGY"
+              ],
+              [
+                108,
+                "DELIVERED",
+                "MISSING_TIMESTAMP"
+              ],
+              [
+                109,
+                "SHIPPED",
+                "UNEXPECTED_TIMESTAMP"
+              ],
+              [
+                110,
+                "DELIVERED",
+                "MISSING_TIMESTAMP"
+              ],
+              [
+                111,
+                "DELIVERED",
+                "MISSING_TIMESTAMP"
+              ],
+              [
+                112,
+                "DELIVERED",
+                "CHRONOLOGY"
+              ]
+            ]
+          },
+          "hint": "Use a CASE expression in a derived table. Put missing-timestamp tests before time comparisons so NULLs do not hide errors. Filter out the rows for which CASE returns NULL.",
+          "solution": "SELECT order_id, status, issue\nFROM (\n    SELECT order_id, status,\n           CASE\n               WHEN status = 'PLACED' AND (shipped_at IS NOT NULL OR delivered_at IS NOT NULL) THEN 'UNEXPECTED_TIMESTAMP'\n               WHEN status = 'SHIPPED' AND shipped_at IS NULL THEN 'MISSING_TIMESTAMP'\n               WHEN status = 'SHIPPED' AND shipped_at < placed_at THEN 'CHRONOLOGY'\n               WHEN status = 'SHIPPED' AND delivered_at IS NOT NULL THEN 'UNEXPECTED_TIMESTAMP'\n               WHEN status = 'DELIVERED' AND (shipped_at IS NULL OR delivered_at IS NULL) THEN 'MISSING_TIMESTAMP'\n               WHEN status = 'DELIVERED' AND (shipped_at < placed_at OR delivered_at < shipped_at) THEN 'CHRONOLOGY'\n               ELSE NULL\n           END AS issue\n    FROM orders\n) AS audit\nWHERE issue IS NOT NULL\nORDER BY order_id;",
+          "steps": [
+            "Start with all twelve orders. CASE evaluates its WHEN conditions in order and returns the first matching issue.",
+            "Order 102 is PLACED but already has a shipping timestamp, so it has UNEXPECTED_TIMESTAMP.",
+            "Order 103 lacks its shipping time, 104 shipped before placement, and 109 is SHIPPED but has a delivery time. Their issues are MISSING_TIMESTAMP, CHRONOLOGY and UNEXPECTED_TIMESTAMP respectively.",
+            "Delivered orders 108, 110 and 111 lack a required timestamp. For 110, the missing timestamp takes priority even though its shipping time is also invalid.",
+            "Order 107 was delivered before shipping and order 112 shipped before placement. Both get CHRONOLOGY.",
+            "Orders 101, 105 and 106 are valid; equal timestamps are allowed. Their issue is NULL, so the outer WHERE removes them. Sort the remaining nine rows by ID."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Accounts With Balanced Ledger Entries in Every Used Currency",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "CASE",
+            "SUM",
+            "COUNT",
+            "Multi-level Aggregation"
+          ],
+          "intro": "A ledger records posted and pending entries in multiple currencies. Each row has a unique entry_id, a non-NULL account_id and currency, a direction of DEBIT or CREDIT, and a positive integer amount expressed in that currency's minor units. A currency is used by an account only if it has at least one POSTED entry in that currency. An account is balanced if its posted debits equal its posted credits separately in every used currency. Never add balances across currencies to decide whether an account balances.",
+          "tables": [
+            {
+              "name": "ledger_entries",
+              "headers": [
+                "entry_id",
+                "account_id",
+                "currency",
+                "direction",
+                "amount",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "USD",
+                  "DEBIT",
+                  100,
+                  "POSTED"
+                ],
+                [
+                  2,
+                  10,
+                  "USD",
+                  "CREDIT",
+                  70,
+                  "POSTED"
+                ],
+                [
+                  3,
+                  10,
+                  "USD",
+                  "CREDIT",
+                  30,
+                  "POSTED"
+                ],
+                [
+                  4,
+                  10,
+                  "EUR",
+                  "DEBIT",
+                  80,
+                  "POSTED"
+                ],
+                [
+                  5,
+                  10,
+                  "EUR",
+                  "CREDIT",
+                  80,
+                  "POSTED"
+                ],
+                [
+                  6,
+                  10,
+                  "GBP",
+                  "DEBIT",
+                  50,
+                  "PENDING"
+                ],
+                [
+                  7,
+                  20,
+                  "USD",
+                  "DEBIT",
+                  100,
+                  "POSTED"
+                ],
+                [
+                  8,
+                  20,
+                  "USD",
+                  "CREDIT",
+                  80,
+                  "POSTED"
+                ],
+                [
+                  9,
+                  20,
+                  "EUR",
+                  "DEBIT",
+                  40,
+                  "POSTED"
+                ],
+                [
+                  10,
+                  20,
+                  "EUR",
+                  "CREDIT",
+                  60,
+                  "POSTED"
+                ],
+                [
+                  11,
+                  30,
+                  "USD",
+                  "DEBIT",
+                  50,
+                  "POSTED"
+                ],
+                [
+                  12,
+                  30,
+                  "USD",
+                  "CREDIT",
+                  50,
+                  "POSTED"
+                ],
+                [
+                  13,
+                  40,
+                  "USD",
+                  "DEBIT",
+                  25,
+                  "PENDING"
+                ],
+                [
+                  14,
+                  50,
+                  "EUR",
+                  "DEBIT",
+                  60,
+                  "POSTED"
+                ],
+                [
+                  15,
+                  50,
+                  "EUR",
+                  "CREDIT",
+                  60,
+                  "POSTED"
+                ],
+                [
+                  16,
+                  50,
+                  "GBP",
+                  "DEBIT",
+                  35,
+                  "POSTED"
+                ],
+                [
+                  17,
+                  50,
+                  "GBP",
+                  "CREDIT",
+                  35,
+                  "POSTED"
+                ],
+                [
+                  18,
+                  50,
+                  "GBP",
+                  "CREDIT",
+                  20,
+                  "PENDING"
+                ],
+                [
+                  19,
+                  60,
+                  "USD",
+                  "CREDIT",
+                  10,
+                  "POSTED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Consider POSTED entries only. Ignore PENDING entries completely.",
+            "Return accounts with at least two distinct used currencies and zero net balance in every used currency (posted debit total equals posted credit total in each currency).",
+            "Return account_id, currency_count (number of used currencies), and posted_entry_count (total number of posted entries for the account across those currencies).",
+            "Sort by account_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "account_id",
+              "currency_count",
+              "posted_entry_count"
+            ],
+            "rows": [
+              [
+                10,
+                2,
+                5
+              ],
+              [
+                50,
+                2,
+                4
+              ]
+            ]
+          },
+          "hint": "First group by account_id and currency to compute each currency's net balance and entry count. Then group those results by account, checking that no currency has a nonzero balance.",
+          "solution": "WITH currency_balances AS (\n    SELECT account_id, currency,\n           SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE -amount END) AS net_balance,\n           COUNT(*) AS entry_count\n    FROM ledger_entries\n    WHERE status = 'POSTED'\n    GROUP BY account_id, currency\n)\nSELECT account_id, COUNT(*) AS currency_count,\n       SUM(entry_count) AS posted_entry_count\nFROM currency_balances\nGROUP BY account_id\nHAVING COUNT(*) >= 2\n   AND SUM(CASE WHEN net_balance <> 0 THEN 1 ELSE 0 END) = 0\nORDER BY account_id;",
+          "steps": [
+            "Filter to POSTED rows, removing entries 6, 13 and 18. Account 40 now has no rows.",
+            "Group by account and currency. Account 10 has USD net 100 - 70 - 30 = 0 with three entries, and EUR net 80 - 80 = 0 with two entries.",
+            "Account 20 has USD net +20 and EUR net -20. These cancel numerically but cannot cancel across different currencies, so the account must fail.",
+            "Account 30 has one balanced currency only. Account 60 has one currency with net -10. Both fail the two-currency requirement.",
+            "Account 50 has EUR net 60 - 60 = 0 and GBP net 35 - 35 = 0, two entries each.",
+            "Group the currency rows by account. COUNT(*) now counts currencies, SUM(entry_count) counts posted entries, and the conditional SUM counts unbalanced currencies. Only accounts 10 and 50 satisfy both HAVING conditions."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find Customers With Strictly Increasing Last Three Purchase Amounts",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "ROW_NUMBER",
+            "PARTITION BY",
+            "Window Functions",
+            "Conditional Aggregation",
+            "HAVING",
+            "ORDER BY"
+          ],
+          "intro": "An online store records purchases with unique purchase_id, non-NULL customer_id, purchase_time (DATETIME), positive integer amount and status COMPLETED or CANCELLED. The business wants customers whose three most recent completed purchases show strictly increasing amounts from oldest to newest. When multiple purchases have the same timestamp, a larger purchase_id is considered later. Ignore all older purchases and all cancelled purchases.",
+          "tables": [
+            {
+              "name": "purchases",
+              "headers": [
+                "purchase_id",
+                "customer_id",
+                "purchase_time",
+                "amount",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-01 09:00:00",
+                  900,
+                  "COMPLETED"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-02 09:00:00",
+                  100,
+                  "COMPLETED"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-03 09:00:00",
+                  200,
+                  "COMPLETED"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-03 09:00:00",
+                  300,
+                  "COMPLETED"
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-04 09:00:00",
+                  50,
+                  "CANCELLED"
+                ],
+                [
+                  6,
+                  20,
+                  "2026-12-01 10:00:00",
+                  100,
+                  "COMPLETED"
+                ],
+                [
+                  7,
+                  20,
+                  "2026-12-02 10:00:00",
+                  200,
+                  "COMPLETED"
+                ],
+                [
+                  8,
+                  20,
+                  "2026-12-03 10:00:00",
+                  200,
+                  "COMPLETED"
+                ],
+                [
+                  9,
+                  30,
+                  "2026-12-01 10:00:00",
+                  100,
+                  "COMPLETED"
+                ],
+                [
+                  10,
+                  30,
+                  "2026-12-02 10:00:00",
+                  300,
+                  "COMPLETED"
+                ],
+                [
+                  11,
+                  30,
+                  "2026-12-03 10:00:00",
+                  500,
+                  "CANCELLED"
+                ],
+                [
+                  12,
+                  40,
+                  "2026-12-01 10:00:00",
+                  50,
+                  "COMPLETED"
+                ],
+                [
+                  13,
+                  40,
+                  "2026-12-02 10:00:00",
+                  100,
+                  "COMPLETED"
+                ],
+                [
+                  14,
+                  40,
+                  "2026-12-03 10:00:00",
+                  75,
+                  "COMPLETED"
+                ],
+                [
+                  15,
+                  50,
+                  "2026-12-01 10:00:00",
+                  30,
+                  "COMPLETED"
+                ],
+                [
+                  16,
+                  50,
+                  "2026-12-02 10:00:00",
+                  90,
+                  "COMPLETED"
+                ],
+                [
+                  17,
+                  50,
+                  "2026-12-03 10:00:00",
+                  150,
+                  "COMPLETED"
+                ],
+                [
+                  18,
+                  60,
+                  "2026-12-01 10:00:00",
+                  100,
+                  "COMPLETED"
+                ],
+                [
+                  19,
+                  60,
+                  "2026-12-02 10:00:00",
+                  300,
+                  "COMPLETED"
+                ],
+                [
+                  20,
+                  60,
+                  "2026-12-02 10:00:00",
+                  200,
+                  "COMPLETED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Filter to COMPLETED purchases before determining the most recent purchases. Exclude customers with fewer than three completed purchases.",
+            "For each customer consider exactly the three most recent completed purchases, ordered by purchase_time descending and purchase_id descending to break timestamp ties.",
+            "Keep customers only when oldest_amount < middle_amount < newest_amount. Equal amounts do not qualify; older purchases outside the latest three are irrelevant.",
+            "Return customer_id, oldest_amount, middle_amount, newest_amount for the three selected purchases. Sort by customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "oldest_amount",
+              "middle_amount",
+              "newest_amount"
+            ],
+            "rows": [
+              [
+                10,
+                100,
+                200,
+                300
+              ],
+              [
+                50,
+                30,
+                90,
+                150
+              ]
+            ]
+          },
+          "hint": "Rank completed purchases newest first using ROW_NUMBER. Keep ranks 1, 2 and 3, then pivot their amounts into columns using MAX(CASE WHEN rn = ... THEN amount END). Compare the three columns after grouping.",
+          "solution": "WITH ranked AS (\n    SELECT customer_id, amount,\n           ROW_NUMBER() OVER (\n               PARTITION BY customer_id\n               ORDER BY purchase_time DESC, purchase_id DESC\n           ) AS rn\n    FROM purchases\n    WHERE status = 'COMPLETED'\n), last_three AS (\n    SELECT customer_id,\n           MAX(CASE WHEN rn = 3 THEN amount END) AS oldest_amount,\n           MAX(CASE WHEN rn = 2 THEN amount END) AS middle_amount,\n           MAX(CASE WHEN rn = 1 THEN amount END) AS newest_amount\n    FROM ranked\n    WHERE rn <= 3\n    GROUP BY customer_id\n    HAVING COUNT(*) = 3\n)\nSELECT customer_id, oldest_amount, middle_amount, newest_amount\nFROM last_three\nWHERE oldest_amount < middle_amount\n  AND middle_amount < newest_amount\nORDER BY customer_id;",
+          "steps": [
+            "Remove cancelled purchases 5 and 11 before numbering. A cancelled purchase must never occupy one of the three ranks.",
+            "ROW_NUMBER starts at 1 for the newest completed purchase per customer. Customer 10 has ranks 1, 2, 3 and 4 for purchase IDs 4, 3, 2 and 1 respectively; ID 4 wins the timestamp tie.",
+            "Keep ranks 1 through 3. For customer 10 the chronological amounts are 100, 200, 300; the older 900 does not matter.",
+            "Use conditional MAX to put rank 3 in oldest_amount, rank 2 in middle_amount and rank 1 in newest_amount. Each rank occurs only once per customer, so MAX simply extracts its amount.",
+            "Customer 30 has only two completed purchases and fails HAVING COUNT(*) = 3. Customer 20 has 100, 200, 200; customer 40 has 50, 100, 75; customer 60 has 100, 300, 200 because ID 20 is newer than ID 19. None is strictly increasing.",
+            "Customer 50 has 30, 90, 150 and passes along with customer 10. Sort by customer_id."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
