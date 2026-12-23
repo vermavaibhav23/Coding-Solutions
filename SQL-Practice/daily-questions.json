@@ -19252,6 +19252,583 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-24",
+      "day": 37,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Managers With at Least Five Active Direct Reports",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "Self JOIN",
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "COUNT",
+            "ORDER BY"
+          ],
+          "intro": "The employees table stores one row per employee. employee_id is unique; manager_id refers to the employee's immediate manager, or is NULL for employees without a manager. status is ACTIVE or INACTIVE. HR wants active managers who directly supervise at least five active employees. Indirect reports do not count.",
+          "tables": [
+            {
+              "name": "employees",
+              "headers": [
+                "employee_id",
+                "employee_name",
+                "manager_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Asha",
+                  null,
+                  "ACTIVE"
+                ],
+                [
+                  2,
+                  "Ben",
+                  1,
+                  "ACTIVE"
+                ],
+                [
+                  3,
+                  "Chen",
+                  1,
+                  "ACTIVE"
+                ],
+                [
+                  4,
+                  "Diya",
+                  1,
+                  "ACTIVE"
+                ],
+                [
+                  5,
+                  "Eli",
+                  1,
+                  "ACTIVE"
+                ],
+                [
+                  6,
+                  "Farah",
+                  1,
+                  "ACTIVE"
+                ],
+                [
+                  7,
+                  "Gita",
+                  1,
+                  "INACTIVE"
+                ],
+                [
+                  8,
+                  "Hari",
+                  2,
+                  "ACTIVE"
+                ],
+                [
+                  9,
+                  "Ira",
+                  2,
+                  "ACTIVE"
+                ],
+                [
+                  10,
+                  "Jay",
+                  2,
+                  "ACTIVE"
+                ],
+                [
+                  11,
+                  "Kim",
+                  2,
+                  "ACTIVE"
+                ],
+                [
+                  12,
+                  "Leo",
+                  2,
+                  "INACTIVE"
+                ],
+                [
+                  13,
+                  "Mina",
+                  null,
+                  "INACTIVE"
+                ],
+                [
+                  14,
+                  "Noah",
+                  13,
+                  "ACTIVE"
+                ],
+                [
+                  15,
+                  "Omar",
+                  13,
+                  "ACTIVE"
+                ],
+                [
+                  16,
+                  "Pia",
+                  13,
+                  "ACTIVE"
+                ],
+                [
+                  17,
+                  "Quinn",
+                  13,
+                  "ACTIVE"
+                ],
+                [
+                  18,
+                  "Ravi",
+                  13,
+                  "ACTIVE"
+                ],
+                [
+                  19,
+                  "Sara",
+                  null,
+                  "ACTIVE"
+                ],
+                [
+                  20,
+                  "Tina",
+                  19,
+                  "ACTIVE"
+                ],
+                [
+                  21,
+                  "Uma",
+                  19,
+                  "ACTIVE"
+                ],
+                [
+                  22,
+                  "Vik",
+                  19,
+                  "ACTIVE"
+                ],
+                [
+                  23,
+                  "Wen",
+                  19,
+                  "ACTIVE"
+                ],
+                [
+                  24,
+                  "Xia",
+                  19,
+                  "ACTIVE"
+                ],
+                [
+                  25,
+                  "Yash",
+                  19,
+                  "ACTIVE"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return only ACTIVE managers with at least five ACTIVE direct reports.",
+            "Return manager_id, manager_name and direct_report_count. Do not count inactive employees or indirect reports.",
+            "Sort by direct_report_count descending, then manager_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "manager_id",
+              "manager_name",
+              "direct_report_count"
+            ],
+            "rows": [
+              [
+                19,
+                "Sara",
+                6
+              ],
+              [
+                1,
+                "Asha",
+                5
+              ]
+            ]
+          },
+          "hint": "Join employees to itself, using one alias for the manager and one for the report. Filter both statuses before grouping. Use HAVING to check the number of direct reports.",
+          "solution": "SELECT m.employee_id AS manager_id, m.employee_name AS manager_name,\n       COUNT(e.employee_id) AS direct_report_count\nFROM employees AS m\nJOIN employees AS e ON e.manager_id = m.employee_id\nWHERE m.status = 'ACTIVE' AND e.status = 'ACTIVE'\nGROUP BY m.employee_id, m.employee_name\nHAVING COUNT(e.employee_id) >= 5\nORDER BY direct_report_count DESC, manager_id ASC;",
+          "steps": [
+            "Use m for a manager and e for a possible direct report. Match e.manager_id to m.employee_id, so only immediate reporting relationships are joined.",
+            "Filter out inactive managers and inactive reports. Asha has active reports Ben, Chen, Diya, Eli and Farah. Gita is inactive and does not count.",
+            "Ben has four active direct reports (Hari, Ira, Jay and Kim). Leo is inactive. Ben's reports are not counted as Asha's direct reports.",
+            "Mina has five active reports but is herself inactive, so all her joined rows are excluded. Sara has six active direct reports.",
+            "GROUP BY creates one group per active manager with active reports. COUNT counts the matched employees. HAVING keeps Sara (6) and Asha (5), in that order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Customers Whose First Completed Order Had an Approved Return",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "Correlated Subquery",
+            "NOT EXISTS",
+            "EXISTS",
+            "DateTime",
+            "Tie Breaking",
+            "ORDER BY"
+          ],
+          "intro": "The orders table records orders with unique order_id, non-NULL customer_id and order_time (DATETIME), and status COMPLETED or CANCELLED. The order_returns table records return requests with unique return_id, an order_id referring to orders, and status APPROVED, REJECTED or PENDING. A completed order may have multiple return requests. Identify customers whose first completed order has at least one approved return. If completed orders have identical timestamps for a customer, the smaller order_id is earlier.",
+          "tables": [
+            {
+              "name": "orders",
+              "headers": [
+                "order_id",
+                "customer_id",
+                "order_time",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-01 09:00:00",
+                  "CANCELLED"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-02 10:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-03 10:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  4,
+                  20,
+                  "2026-12-01 10:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  5,
+                  20,
+                  "2026-12-02 10:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  6,
+                  30,
+                  "2026-12-01 11:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  7,
+                  30,
+                  "2026-12-01 11:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  8,
+                  40,
+                  "2026-12-01 12:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  9,
+                  50,
+                  "2026-12-01 12:00:00",
+                  "CANCELLED"
+                ],
+                [
+                  10,
+                  60,
+                  "2026-12-02 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  11,
+                  60,
+                  "2026-12-02 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  12,
+                  70,
+                  "2026-12-03 09:00:00",
+                  "COMPLETED"
+                ]
+              ]
+            },
+            {
+              "name": "order_returns",
+              "headers": [
+                "return_id",
+                "order_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  2,
+                  "APPROVED"
+                ],
+                [
+                  102,
+                  2,
+                  "APPROVED"
+                ],
+                [
+                  103,
+                  4,
+                  "REJECTED"
+                ],
+                [
+                  104,
+                  5,
+                  "APPROVED"
+                ],
+                [
+                  105,
+                  7,
+                  "APPROVED"
+                ],
+                [
+                  106,
+                  8,
+                  "PENDING"
+                ],
+                [
+                  107,
+                  10,
+                  "APPROVED"
+                ],
+                [
+                  108,
+                  11,
+                  "REJECTED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Ignore cancelled orders when identifying each customer's first completed order.",
+            "Identify the first completed order by order_time ascending, then order_id ascending. Keep the customer only if that particular order has at least one APPROVED return request.",
+            "Return customer_id, first_order_id and first_order_time. Return each qualifying customer only once, even if the first order has multiple approved returns.",
+            "Sort by customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "first_order_id",
+              "first_order_time"
+            ],
+            "rows": [
+              [
+                10,
+                2,
+                "2026-12-02 10:00:00"
+              ],
+              [
+                60,
+                10,
+                "2026-12-02 09:00:00"
+              ]
+            ]
+          },
+          "hint": "Use NOT EXISTS to eliminate any completed order with an earlier completed order for the same customer. Then use EXISTS to test whether the remaining order has an approved return, without multiplying rows.",
+          "solution": "WITH first_orders AS (\n    SELECT o.customer_id, o.order_id, o.order_time\n    FROM orders AS o\n    WHERE o.status = 'COMPLETED'\n      AND NOT EXISTS (\n          SELECT 1\n          FROM orders AS p\n          WHERE p.customer_id = o.customer_id\n            AND p.status = 'COMPLETED'\n            AND (p.order_time < o.order_time OR\n                 (p.order_time = o.order_time AND p.order_id < o.order_id))\n      )\n)\nSELECT f.customer_id, f.order_id AS first_order_id,\n       f.order_time AS first_order_time\nFROM first_orders AS f\nWHERE EXISTS (\n    SELECT 1 FROM order_returns AS r\n    WHERE r.order_id = f.order_id AND r.status = 'APPROVED'\n)\nORDER BY f.customer_id;",
+          "steps": [
+            "Start with completed orders only. Customer 10's cancelled order 1 and customer 50's cancelled order 9 cannot be first completed orders.",
+            "For each candidate order, NOT EXISTS asks whether the same customer has an earlier completed order. At equal timestamps, a smaller order_id counts as earlier.",
+            "The first completed order IDs are 2, 4, 6, 8, 10 and 12 for customers 10, 20, 30, 40, 60 and 70 respectively. Customer 50 has none.",
+            "Customer 20's approved return belongs to later order 5, and customer 30's approved return belongs to later order 7 (order 6 wins the timestamp tie). Neither qualifies.",
+            "Order 8 has only a pending return and order 12 has no return. Order 2 has two approved returns and order 10 has one. EXISTS returns true just once for each qualifying order regardless of how many requests match.",
+            "Return customers 10 and 60 with their first completed order IDs and timestamps, ordered by customer_id."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Three-Calendar-Day Rolling Revenue Including Zero-Sales Days",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "LEFT JOIN",
+            "GROUP BY",
+            "SUM",
+            "COALESCE",
+            "Window Functions",
+            "ROWS Frame",
+            "Date Filtering"
+          ],
+          "intro": "A shop keeps a calendar_days table containing exactly one row per calendar day and a sales table containing individual sales. sale_id is unique, sale_date is a DATE, amount is a positive integer, and status is PAID or CANCELLED. Finance needs daily paid revenue and the sum over that date and the preceding two calendar days. Dates with no paid sales contribute zero. The calendar contains all dates from December 1 through December 8, 2026, including the two days before the requested reporting period.",
+          "tables": [
+            {
+              "name": "calendar_days",
+              "headers": [
+                "calendar_date"
+              ],
+              "rows": [
+                [
+                  "2026-12-01"
+                ],
+                [
+                  "2026-12-02"
+                ],
+                [
+                  "2026-12-03"
+                ],
+                [
+                  "2026-12-04"
+                ],
+                [
+                  "2026-12-05"
+                ],
+                [
+                  "2026-12-06"
+                ],
+                [
+                  "2026-12-07"
+                ],
+                [
+                  "2026-12-08"
+                ]
+              ]
+            },
+            {
+              "name": "sales",
+              "headers": [
+                "sale_id",
+                "sale_date",
+                "amount",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  "2026-12-01",
+                  100,
+                  "PAID"
+                ],
+                [
+                  2,
+                  "2026-12-01",
+                  50,
+                  "PAID"
+                ],
+                [
+                  3,
+                  "2026-12-02",
+                  200,
+                  "CANCELLED"
+                ],
+                [
+                  4,
+                  "2026-12-03",
+                  80,
+                  "PAID"
+                ],
+                [
+                  5,
+                  "2026-12-03",
+                  20,
+                  "PAID"
+                ],
+                [
+                  6,
+                  "2026-12-05",
+                  60,
+                  "PAID"
+                ],
+                [
+                  7,
+                  "2026-12-05",
+                  40,
+                  "CANCELLED"
+                ],
+                [
+                  8,
+                  "2026-12-06",
+                  30,
+                  "PAID"
+                ],
+                [
+                  9,
+                  "2026-12-08",
+                  90,
+                  "PAID"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return one row for every calendar date from 2026-12-03 through 2026-12-08 inclusive, even if no paid sales occurred on that date.",
+            "Only PAID sales contribute to daily_revenue. Dates with no PAID sales have daily_revenue = 0.",
+            "rolling_3day_revenue is the sum of paid revenue on the current date and the preceding two calendar dates. Include December 1 and 2 in the calculation where needed, but not in the final output.",
+            "Return calendar_date, daily_revenue and rolling_3day_revenue. Sort by calendar_date ascending."
+          ],
+          "output": {
+            "headers": [
+              "calendar_date",
+              "daily_revenue",
+              "rolling_3day_revenue"
+            ],
+            "rows": [
+              [
+                "2026-12-03",
+                100,
+                250
+              ],
+              [
+                "2026-12-04",
+                0,
+                100
+              ],
+              [
+                "2026-12-05",
+                60,
+                160
+              ],
+              [
+                "2026-12-06",
+                30,
+                90
+              ],
+              [
+                "2026-12-07",
+                0,
+                90
+              ],
+              [
+                "2026-12-08",
+                90,
+                120
+              ]
+            ]
+          },
+          "hint": "Build one row per calendar date before applying the window. Put the paid-sales condition inside the LEFT JOIN so dates without paid sales remain. Compute the rolling sum before filtering the reporting dates.",
+          "solution": "WITH daily AS (\n    SELECT c.calendar_date,\n           COALESCE(SUM(s.amount), 0) AS daily_revenue\n    FROM calendar_days AS c\n    LEFT JOIN sales AS s\n      ON s.sale_date = c.calendar_date AND s.status = 'PAID'\n    WHERE c.calendar_date BETWEEN '2026-12-01' AND '2026-12-08'\n    GROUP BY c.calendar_date\n), rolling AS (\n    SELECT calendar_date, daily_revenue,\n           SUM(daily_revenue) OVER (\n               ORDER BY calendar_date\n               ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n           ) AS rolling_3day_revenue\n    FROM daily\n)\nSELECT calendar_date, daily_revenue, rolling_3day_revenue\nFROM rolling\nWHERE calendar_date BETWEEN '2026-12-03' AND '2026-12-08'\nORDER BY calendar_date;",
+          "steps": [
+            "Begin with all eight calendar dates, not just the six reporting dates. LEFT JOIN paid sales by date; putting the status filter in ON preserves dates with no matching paid sale.",
+            "Group by calendar_date. SUM adds multiple paid sales on a day, and COALESCE replaces NULL with zero. Daily revenue for December 1 through 8 is 150, 0, 100, 0, 60, 30, 0, 90.",
+            "The daily CTE has one row per consecutive calendar day. Therefore ROWS BETWEEN 2 PRECEDING AND CURRENT ROW now represents exactly three calendar days when the full frame is available.",
+            "December 3 includes December 1, 2 and 3: 150 + 0 + 100 = 250. December 4 gives 0 + 100 + 0 = 100. December 5 gives 100 + 0 + 60 = 160.",
+            "December 6 gives 0 + 60 + 30 = 90. December 7 gives 60 + 30 + 0 = 90. December 8 gives 30 + 0 + 90 = 120.",
+            "Filter to December 3 through 8 only after computing the rolling window. Filtering earlier would incorrectly remove December 1 and 2 from the first window."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
