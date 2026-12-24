@@ -19829,6 +19829,432 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-25",
+      "day": 38,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Event IDs Present in Exactly One Ingestion Feed",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "UNION ALL",
+            "GROUP BY",
+            "HAVING",
+            "COUNT DISTINCT",
+            "MIN",
+            "ORDER BY"
+          ],
+          "intro": "Two independent ingestion feeds record event IDs. An event_id is a non-NULL integer; duplicates within either feed are allowed because retries may insert the same event again. The reconciliation team wants IDs present in exactly one feed, along with the number of records for that ID in that feed.",
+          "tables": [
+            {
+              "name": "feed_a",
+              "headers": [
+                "event_id"
+              ],
+              "rows": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  4
+                ],
+                [
+                  6
+                ]
+              ]
+            },
+            {
+              "name": "feed_b",
+              "headers": [
+                "event_id"
+              ],
+              "rows": [
+                [
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  3
+                ],
+                [
+                  5
+                ],
+                [
+                  6
+                ],
+                [
+                  7
+                ],
+                [
+                  7
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return each event_id that occurs in exactly one of feed_a or feed_b, regardless of how many times it occurs within that feed.",
+            "Use UNION ALL to preserve all occurrences. Label the originating feed as 'A' or 'B'. Do not count an ID present in both feeds as a mismatch.",
+            "Return exactly event_id, source_feed and occurrence_count (the number of records for that ID in its sole feed).",
+            "Sort by event_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "event_id",
+              "source_feed",
+              "occurrence_count"
+            ],
+            "rows": [
+              [
+                1,
+                "A",
+                1
+              ],
+              [
+                4,
+                "A",
+                1
+              ],
+              [
+                5,
+                "B",
+                1
+              ],
+              [
+                7,
+                "B",
+                2
+              ]
+            ]
+          },
+          "hint": "Combine both feeds with an explicit source label. Group by event_id and use HAVING COUNT(DISTINCT source_feed) = 1. When only one source exists, MIN(source_feed) returns that source.",
+          "solution": "WITH combined AS (\n    SELECT event_id, 'A' AS source_feed FROM feed_a\n    UNION ALL\n    SELECT event_id, 'B' AS source_feed FROM feed_b\n)\nSELECT event_id, MIN(source_feed) AS source_feed,\n       COUNT(*) AS occurrence_count\nFROM combined\nGROUP BY event_id\nHAVING COUNT(DISTINCT source_feed) = 1\nORDER BY event_id;",
+          "steps": [
+            "The combined CTE labels every record with its source and uses UNION ALL, so duplicate records remain.",
+            "Group the combined records by event_id. Event 2 has two A records and one B record; event 3 has one A record and two B records. Both have two distinct sources, as does event 6.",
+            "HAVING removes IDs 2, 3 and 6 because their distinct-source count is 2. IDs 1 and 4 occur only in A; IDs 5 and 7 occur only in B.",
+            "MIN(source_feed) returns the sole source for each remaining group. COUNT(*) returns 1 for IDs 1, 4 and 5, and 2 for ID 7 because both of its B records are retained.",
+            "Sort by event_id to obtain the four expected rows."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Automatically Assign a Default Address When There Is Only One Active Address",
+          "difficulty": "Medium",
+          "topics": [
+            "UPDATE JOIN",
+            "Derived Table",
+            "GROUP BY",
+            "HAVING",
+            "MIN",
+            "IS NULL"
+          ],
+          "intro": "The customers table has a unique customer_id and a nullable default_address_id. The customer_addresses table contains unique address_id values, a customer_id referencing customers, and is_active (1 for active, 0 for inactive). Assign a default only to customers who currently have no default and exactly one active address. Existing defaults must never be changed, even if the address is inactive.",
+          "tables": [
+            {
+              "name": "customers",
+              "headers": [
+                "customer_id",
+                "default_address_id"
+              ],
+              "rows": [
+                [
+                  10,
+                  null
+                ],
+                [
+                  20,
+                  null
+                ],
+                [
+                  30,
+                  301
+                ],
+                [
+                  40,
+                  null
+                ],
+                [
+                  50,
+                  null
+                ],
+                [
+                  60,
+                  null
+                ],
+                [
+                  70,
+                  701
+                ]
+              ]
+            },
+            {
+              "name": "customer_addresses",
+              "headers": [
+                "address_id",
+                "customer_id",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  101,
+                  10,
+                  1
+                ],
+                [
+                  102,
+                  10,
+                  0
+                ],
+                [
+                  201,
+                  20,
+                  1
+                ],
+                [
+                  202,
+                  20,
+                  1
+                ],
+                [
+                  301,
+                  30,
+                  0
+                ],
+                [
+                  302,
+                  30,
+                  1
+                ],
+                [
+                  401,
+                  40,
+                  0
+                ],
+                [
+                  601,
+                  60,
+                  1
+                ],
+                [
+                  701,
+                  70,
+                  1
+                ],
+                [
+                  702,
+                  70,
+                  0
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write exactly one MySQL 8.0 UPDATE statement. For customers whose default_address_id is NULL, assign the address_id of their sole active address if exactly one active address exists.",
+            "Ignore inactive addresses when counting. Leave customers with zero or multiple active addresses unchanged.",
+            "Preserve every non-NULL default_address_id, even if the currently selected address is inactive. Do not hardcode customer or address IDs.",
+            "The expected output is the complete customers table after the update, shown in customer_id ascending order. Do not write a separate SELECT."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "default_address_id"
+            ],
+            "rows": [
+              [
+                10,
+                101
+              ],
+              [
+                20,
+                null
+              ],
+              [
+                30,
+                301
+              ],
+              [
+                40,
+                null
+              ],
+              [
+                50,
+                null
+              ],
+              [
+                60,
+                601
+              ],
+              [
+                70,
+                701
+              ]
+            ]
+          },
+          "hint": "Use a grouped derived table over active addresses with HAVING COUNT(*) = 1, and MIN(address_id) to retrieve the sole address. Join that result to customers and update only rows where the default is NULL.",
+          "solution": "UPDATE customers AS c\nJOIN (\n    SELECT customer_id, MIN(address_id) AS sole_address_id\n    FROM customer_addresses\n    WHERE is_active = 1\n    GROUP BY customer_id\n    HAVING COUNT(*) = 1\n) AS a ON a.customer_id = c.customer_id\nSET c.default_address_id = a.sole_address_id\nWHERE c.default_address_id IS NULL;",
+          "steps": [
+            "Filter customer_addresses to active rows first. Customer 10 has one active address (101), even though address 102 also exists. Customer 20 has two active addresses.",
+            "Group by customer_id and keep only groups with exactly one active address. The derived table contains (10,101), (30,302), (60,601) and (70,701). MIN returns the only ID in each qualifying group.",
+            "Customer 40 has only an inactive address and customer 50 has no address rows, so neither is in the derived table. Customer 20 is removed by HAVING.",
+            "Join qualifying groups to customers, then apply WHERE default_address_id IS NULL. Customers 30 and 70 already have defaults and are not changed.",
+            "Only customers 10 and 60 are updated. All other rows retain their original values."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Peak Simultaneous API Requests per Server",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "UNION ALL",
+            "GROUP BY",
+            "SUM OVER",
+            "ROW_NUMBER",
+            "PARTITION BY",
+            "Window Functions"
+          ],
+          "intro": "The api_requests table records completed request intervals, with a unique request_id, server_id, started_at and finished_at (non-NULL DATETIME values). Every request has started_at strictly before finished_at. A request is active at time t when started_at <= t AND t < finished_at. Find the maximum simultaneous active request count for each server and the earliest timestamp when that maximum was reached.",
+          "tables": [
+            {
+              "name": "api_requests",
+              "headers": [
+                "request_id",
+                "server_id",
+                "started_at",
+                "finished_at"
+              ],
+              "rows": [
+                [
+                  1,
+                  1,
+                  "2026-12-24 09:00:00",
+                  "2026-12-24 09:05:00"
+                ],
+                [
+                  2,
+                  1,
+                  "2026-12-24 09:02:00",
+                  "2026-12-24 09:06:00"
+                ],
+                [
+                  3,
+                  1,
+                  "2026-12-24 09:05:00",
+                  "2026-12-24 09:08:00"
+                ],
+                [
+                  4,
+                  1,
+                  "2026-12-24 09:03:00",
+                  "2026-12-24 09:05:00"
+                ],
+                [
+                  5,
+                  1,
+                  "2026-12-24 09:06:00",
+                  "2026-12-24 09:09:00"
+                ],
+                [
+                  6,
+                  1,
+                  "2026-12-24 09:07:00",
+                  "2026-12-24 09:09:00"
+                ],
+                [
+                  7,
+                  2,
+                  "2026-12-24 09:00:00",
+                  "2026-12-24 09:10:00"
+                ],
+                [
+                  8,
+                  2,
+                  "2026-12-24 09:10:00",
+                  "2026-12-24 09:15:00"
+                ],
+                [
+                  9,
+                  3,
+                  "2026-12-24 09:01:00",
+                  "2026-12-24 09:04:00"
+                ],
+                [
+                  10,
+                  3,
+                  "2026-12-24 09:01:00",
+                  "2026-12-24 09:03:00"
+                ],
+                [
+                  11,
+                  3,
+                  "2026-12-24 09:02:00",
+                  "2026-12-24 09:05:00"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use CTEs and window functions to calculate the maximum number of simultaneously active requests for every server represented in api_requests.",
+            "Treat request intervals as half-open: a request ending at a timestamp is no longer active at that timestamp; a request starting at that same timestamp is active. Aggregate all start and finish events at the same server and timestamp before computing concurrency.",
+            "If a server reaches its peak more than once, return the earliest timestamp at which it reaches that peak.",
+            "Return exactly server_id, peak_requests and first_peak_at. Sort by server_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "server_id",
+              "peak_requests",
+              "first_peak_at"
+            ],
+            "rows": [
+              [
+                1,
+                3,
+                "2026-12-24 09:03:00"
+              ],
+              [
+                2,
+                1,
+                "2026-12-24 09:00:00"
+              ],
+              [
+                3,
+                3,
+                "2026-12-24 09:02:00"
+              ]
+            ]
+          },
+          "hint": "Represent each start as +1 and each finish as -1. UNION ALL the events, group by server and timestamp to obtain net change, and use a running SUM per server. ROW_NUMBER ordered by active count descending and timestamp ascending picks the earliest peak.",
+          "solution": "WITH events AS (\n    SELECT server_id, started_at AS event_at, 1 AS delta FROM api_requests\n    UNION ALL\n    SELECT server_id, finished_at AS event_at, -1 AS delta FROM api_requests\n), changes AS (\n    SELECT server_id, event_at, SUM(delta) AS net_change\n    FROM events\n    GROUP BY server_id, event_at\n), active_counts AS (\n    SELECT server_id, event_at,\n           SUM(net_change) OVER (\n               PARTITION BY server_id ORDER BY event_at\n               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n           ) AS active_requests\n    FROM changes\n), ranked AS (\n    SELECT server_id, event_at, active_requests,\n           ROW_NUMBER() OVER (\n               PARTITION BY server_id\n               ORDER BY active_requests DESC, event_at ASC\n           ) AS rn\n    FROM active_counts\n)\nSELECT server_id, active_requests AS peak_requests, event_at AS first_peak_at\nFROM ranked\nWHERE rn = 1\nORDER BY server_id;",
+          "steps": [
+            "Turn each request into two events: +1 at the start and -1 at the finish. UNION ALL keeps all events, including coincident starts or finishes.",
+            "Group by server_id and event_at, summing deltas. This prevents a false temporary peak when one request ends at the same instant another starts. At server 1's 09:05 timestamp, two requests end and one starts, giving a net change of -1.",
+            "The running SUM starts independently for each server. For server 1 the counts at 09:00, 09:02, 09:03, 09:05, 09:06, 09:07, 09:08 and 09:09 are 1, 2, 3, 2, 2, 3, 2 and 0. Its peak is 3, first reached at 09:03.",
+            "Server 2 has a net change of 0 at 09:10 because one request finishes and the next starts. Its peak is 1 at 09:00, not 2.",
+            "Server 3 starts two requests at 09:01 and another at 09:02, giving a peak of 3 at 09:02 before the first finish.",
+            "Rank the event rows per server by active count descending, then timestamp ascending. Keeping row number 1 yields the earliest peak for each server."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
