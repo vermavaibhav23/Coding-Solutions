@@ -20255,6 +20255,557 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-26",
+      "day": 39,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Employees Assigned to Projects Outside Their Department",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "INNER JOIN",
+            "WHERE",
+            "GROUP BY",
+            "COUNT DISTINCT",
+            "ORDER BY"
+          ],
+          "intro": "Employees and projects each belong to a department. The project_assignments table records employee-to-project assignments. An employee may have duplicate assignment records for a project because multiple roles are recorded separately. All department IDs are non-NULL. Find employees who are currently assigned to active projects outside their own department.",
+          "tables": [
+            {
+              "name": "employees",
+              "headers": [
+                "employee_id",
+                "employee_name",
+                "department_id"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Asha",
+                  10
+                ],
+                [
+                  2,
+                  "Ravi",
+                  20
+                ],
+                [
+                  3,
+                  "Neha",
+                  10
+                ],
+                [
+                  4,
+                  "Kiran",
+                  30
+                ],
+                [
+                  5,
+                  "Meera",
+                  20
+                ]
+              ]
+            },
+            {
+              "name": "projects",
+              "headers": [
+                "project_id",
+                "department_id",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  101,
+                  10,
+                  1
+                ],
+                [
+                  102,
+                  20,
+                  1
+                ],
+                [
+                  103,
+                  30,
+                  1
+                ],
+                [
+                  104,
+                  20,
+                  0
+                ],
+                [
+                  105,
+                  10,
+                  1
+                ]
+              ]
+            },
+            {
+              "name": "project_assignments",
+              "headers": [
+                "assignment_id",
+                "employee_id",
+                "project_id"
+              ],
+              "rows": [
+                [
+                  1,
+                  1,
+                  101
+                ],
+                [
+                  2,
+                  1,
+                  102
+                ],
+                [
+                  3,
+                  1,
+                  102
+                ],
+                [
+                  4,
+                  1,
+                  103
+                ],
+                [
+                  5,
+                  2,
+                  102
+                ],
+                [
+                  6,
+                  2,
+                  105
+                ],
+                [
+                  7,
+                  3,
+                  104
+                ],
+                [
+                  8,
+                  3,
+                  101
+                ],
+                [
+                  9,
+                  4,
+                  103
+                ],
+                [
+                  10,
+                  4,
+                  104
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Count distinct active projects whose department_id differs from the assigned employee's department_id.",
+            "Ignore inactive projects and assignments to the employee's own department. Exclude employees with no qualifying projects.",
+            "Return exactly employee_id, employee_name and cross_department_projects.",
+            "Sort by cross_department_projects descending, then employee_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "employee_id",
+              "employee_name",
+              "cross_department_projects"
+            ],
+            "rows": [
+              [
+                1,
+                "Asha",
+                2
+              ],
+              [
+                2,
+                "Ravi",
+                1
+              ]
+            ]
+          },
+          "hint": "Join employees to project_assignments and projects, filter active projects and unequal department IDs, then count distinct project IDs per employee.",
+          "solution": "SELECT e.employee_id, e.employee_name,\n       COUNT(DISTINCT p.project_id) AS cross_department_projects\nFROM employees AS e\nJOIN project_assignments AS a ON a.employee_id = e.employee_id\nJOIN projects AS p ON p.project_id = a.project_id\nWHERE p.is_active = 1\n  AND p.department_id <> e.department_id\nGROUP BY e.employee_id, e.employee_name\nORDER BY cross_department_projects DESC, e.employee_id ASC;",
+          "steps": [
+            "Join each assignment to its employee and project to obtain both department IDs and the project's active flag.",
+            "Asha's project 101 is in her own department. Projects 102 and 103 are active and belong to different departments. Project 102 appears twice in the assignment table.",
+            "Ravi's project 102 belongs to his own department, but project 105 is active and belongs to department 10, so it qualifies.",
+            "Neha and Kiran have only same-department active projects or inactive outside-department projects. Meera has no assignments. None has a qualifying row.",
+            "Group the remaining rows by employee. COUNT(DISTINCT p.project_id) counts Asha's duplicate project 102 only once, giving Asha 2 and Ravi 1. Sort as requested."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Active Products Never Sold at Their Current List Price",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "Correlated Subquery",
+            "NOT EXISTS",
+            "WHERE",
+            "INNER JOIN"
+          ],
+          "intro": "The products table contains the current list price in integer cents. An order_items row records the actual unit price at which a product was ordered. Only orders with status 'Completed' count as sales. Find active products that have no completed sale at their current list price, including products that have never been ordered. All prices and IDs are non-NULL.",
+          "tables": [
+            {
+              "name": "products",
+              "headers": [
+                "product_id",
+                "product_name",
+                "list_price_cents",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Mouse",
+                  2000,
+                  1
+                ],
+                [
+                  2,
+                  "Keyboard",
+                  5000,
+                  1
+                ],
+                [
+                  3,
+                  "Webcam",
+                  8000,
+                  1
+                ],
+                [
+                  4,
+                  "Cable",
+                  1000,
+                  1
+                ],
+                [
+                  5,
+                  "Monitor",
+                  15000,
+                  0
+                ],
+                [
+                  6,
+                  "Headset",
+                  6000,
+                  1
+                ]
+              ]
+            },
+            {
+              "name": "orders",
+              "headers": [
+                "order_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  101,
+                  "Completed"
+                ],
+                [
+                  102,
+                  "Cancelled"
+                ],
+                [
+                  103,
+                  "Completed"
+                ],
+                [
+                  104,
+                  "Pending"
+                ]
+              ]
+            },
+            {
+              "name": "order_items",
+              "headers": [
+                "item_id",
+                "order_id",
+                "product_id",
+                "unit_price_cents"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  1,
+                  2000
+                ],
+                [
+                  2,
+                  101,
+                  2,
+                  4500
+                ],
+                [
+                  3,
+                  102,
+                  2,
+                  5000
+                ],
+                [
+                  4,
+                  103,
+                  3,
+                  7500
+                ],
+                [
+                  5,
+                  103,
+                  3,
+                  8000
+                ],
+                [
+                  6,
+                  104,
+                  6,
+                  6000
+                ],
+                [
+                  7,
+                  101,
+                  6,
+                  5500
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Return active products (is_active = 1) for which no order item at the product's current list_price_cents belongs to a Completed order.",
+            "A completed order at a different price does not disqualify a product. A cancelled or pending order at the current price does not disqualify it either.",
+            "Include active products with no order items. Use NOT EXISTS.",
+            "Return exactly product_id, product_name and list_price_cents, sorted by product_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "product_id",
+              "product_name",
+              "list_price_cents"
+            ],
+            "rows": [
+              [
+                2,
+                "Keyboard",
+                5000
+              ],
+              [
+                4,
+                "Cable",
+                1000
+              ],
+              [
+                6,
+                "Headset",
+                6000
+              ]
+            ]
+          },
+          "hint": "For each active product, check whether a matching order item exists after joining to completed orders and comparing the actual unit price to the product's current price.",
+          "solution": "SELECT p.product_id, p.product_name, p.list_price_cents\nFROM products AS p\nWHERE p.is_active = 1\n  AND NOT EXISTS (\n      SELECT 1\n      FROM order_items AS oi\n      JOIN orders AS o ON o.order_id = oi.order_id\n      WHERE oi.product_id = p.product_id\n        AND o.status = 'Completed'\n        AND oi.unit_price_cents = p.list_price_cents\n  )\nORDER BY p.product_id;",
+          "steps": [
+            "Start with active products 1, 2, 3, 4 and 6. Monitor is inactive and excluded.",
+            "Mouse has a completed sale at 2000, and Webcam has a completed sale at 8000, so their subqueries return a row and NOT EXISTS is false.",
+            "Keyboard has a completed sale at 4500 and a cancelled order at 5000. Neither meets both conditions, so NOT EXISTS is true.",
+            "Cable has no order items, so its subquery is empty. Headset has a completed sale at 5500 and a pending order at 6000, so it also has no matching completed sale.",
+            "The qualifying products are Keyboard, Cable and Headset. Sort their IDs in ascending order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Assign Pending Review Jobs to Active Reviewers Round-Robin",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "ROW_NUMBER",
+            "COUNT OVER",
+            "PARTITION BY",
+            "MOD",
+            "LEFT JOIN",
+            "Window Functions"
+          ],
+          "intro": "A review team wants a proposed assignment of pending jobs to active reviewers within the same team. Each team's jobs must be processed by submitted_at ascending, then job_id ascending. Each team's active reviewers are ordered by reviewer_id ascending. Starting with the first reviewer for the first pending job, rotate through the active reviewers repeatedly. Teams with no active reviewers must retain their pending jobs in the report with a NULL reviewer_id. Produce only a SELECT report; do not update the tables.",
+          "tables": [
+            {
+              "name": "review_jobs",
+              "headers": [
+                "job_id",
+                "team_id",
+                "submitted_at",
+                "status"
+              ],
+              "rows": [
+                [
+                  11,
+                  1,
+                  "2026-12-25 09:00:00",
+                  "Pending"
+                ],
+                [
+                  12,
+                  1,
+                  "2026-12-25 09:00:00",
+                  "Pending"
+                ],
+                [
+                  13,
+                  1,
+                  "2026-12-25 09:01:00",
+                  "Done"
+                ],
+                [
+                  14,
+                  1,
+                  "2026-12-25 09:02:00",
+                  "Pending"
+                ],
+                [
+                  15,
+                  1,
+                  "2026-12-25 09:03:00",
+                  "Pending"
+                ],
+                [
+                  21,
+                  2,
+                  "2026-12-25 08:00:00",
+                  "Pending"
+                ],
+                [
+                  22,
+                  2,
+                  "2026-12-25 08:05:00",
+                  "Pending"
+                ],
+                [
+                  31,
+                  3,
+                  "2026-12-25 10:00:00",
+                  "Pending"
+                ],
+                [
+                  41,
+                  4,
+                  "2026-12-25 11:00:00",
+                  "Pending"
+                ]
+              ]
+            },
+            {
+              "name": "reviewers",
+              "headers": [
+                "reviewer_id",
+                "team_id",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  1
+                ],
+                [
+                  102,
+                  1,
+                  0
+                ],
+                [
+                  103,
+                  1,
+                  1
+                ],
+                [
+                  201,
+                  2,
+                  1
+                ],
+                [
+                  301,
+                  3,
+                  0
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Number only Pending jobs within each team by submitted_at ascending, then job_id ascending.",
+            "Number only active reviewers within each team by reviewer_id ascending. Assign jobs to those reviewers in round-robin order, restarting independently for each team.",
+            "If a team has no active reviewer, still return every pending job for that team with reviewer_id NULL. Do not assign inactive reviewers or include non-Pending jobs.",
+            "Use CTEs and window functions. Return exactly job_id, team_id and reviewer_id. Sort by team_id ascending, then submitted_at ascending, then job_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "job_id",
+              "team_id",
+              "reviewer_id"
+            ],
+            "rows": [
+              [
+                11,
+                1,
+                101
+              ],
+              [
+                12,
+                1,
+                103
+              ],
+              [
+                14,
+                1,
+                101
+              ],
+              [
+                15,
+                1,
+                103
+              ],
+              [
+                21,
+                2,
+                201
+              ],
+              [
+                22,
+                2,
+                201
+              ],
+              [
+                31,
+                3,
+                null
+              ],
+              [
+                41,
+                4,
+                null
+              ]
+            ]
+          },
+          "hint": "Use ROW_NUMBER for job positions and reviewer positions, and COUNT(*) OVER (PARTITION BY team_id) for reviewer counts. For job position n and k active reviewers, the desired reviewer position is MOD(n - 1, k) + 1. LEFT JOIN preserves jobs without a match.",
+          "solution": "WITH pending_jobs AS (\n    SELECT job_id, team_id, submitted_at,\n           ROW_NUMBER() OVER (\n               PARTITION BY team_id ORDER BY submitted_at, job_id\n           ) AS job_pos\n    FROM review_jobs\n    WHERE status = 'Pending'\n), active_reviewers AS (\n    SELECT reviewer_id, team_id,\n           ROW_NUMBER() OVER (\n               PARTITION BY team_id ORDER BY reviewer_id\n           ) AS reviewer_pos,\n           COUNT(*) OVER (PARTITION BY team_id) AS reviewer_count\n    FROM reviewers\n    WHERE is_active = 1\n)\nSELECT j.job_id, j.team_id, r.reviewer_id\nFROM pending_jobs AS j\nLEFT JOIN active_reviewers AS r\n    ON r.team_id = j.team_id\n   AND r.reviewer_pos = MOD(j.job_pos - 1, r.reviewer_count) + 1\nORDER BY j.team_id, j.submitted_at, j.job_id;",
+          "steps": [
+            "Filter jobs to Pending before numbering. Team 1 has positions 1, 2, 3 and 4 for jobs 11, 12, 14 and 15. Jobs 11 and 12 tie on time, so job_id breaks the tie. Job 13 is Done and does not consume a position.",
+            "Filter reviewers to active rows before numbering. Team 1 has reviewer 101 at position 1 and 103 at position 2; both rows have reviewer_count = 2. Inactive reviewer 102 is excluded.",
+            "For team 1, MOD(job_pos - 1, 2) + 1 produces positions 1, 2, 1 and 2. Joining on team and position assigns jobs 11 and 14 to 101, and jobs 12 and 15 to 103.",
+            "Team 2 has one active reviewer, 201. MOD(n - 1, 1) + 1 is always 1, so both jobs go to reviewer 201.",
+            "Team 3 has only an inactive reviewer; team 4 has no reviewer rows. Neither team has a row in active_reviewers. LEFT JOIN preserves jobs 31 and 41 and supplies NULL reviewer IDs. No zero reviewer_count is used because every existing reviewer group has at least one active reviewer.",
+            "Sort the eight pending jobs by team, submission time and job ID."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
