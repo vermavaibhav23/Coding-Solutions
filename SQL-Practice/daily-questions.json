@@ -20806,6 +20806,478 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-27",
+      "day": 40,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Customers With More Weekend Than Weekday Purchases",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "CASE",
+            "SUM",
+            "DAYOFWEEK"
+          ],
+          "intro": "The purchases table records one row per purchase. Analyze only completed purchases made in December 2026. A weekend is Saturday or Sunday, based on purchase_date (a DATE column). All values are non-NULL. Find customers who completed more weekend purchases than weekday purchases during the month.",
+          "tables": [
+            {
+              "name": "purchases",
+              "headers": [
+                "purchase_id",
+                "customer_id",
+                "purchase_date",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-19",
+                  "Completed"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-20",
+                  "Completed"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-21",
+                  "Completed"
+                ],
+                [
+                  4,
+                  20,
+                  "2026-12-19",
+                  "Completed"
+                ],
+                [
+                  5,
+                  20,
+                  "2026-12-22",
+                  "Completed"
+                ],
+                [
+                  6,
+                  20,
+                  "2026-12-26",
+                  "Cancelled"
+                ],
+                [
+                  7,
+                  30,
+                  "2026-12-26",
+                  "Completed"
+                ],
+                [
+                  8,
+                  30,
+                  "2027-01-01",
+                  "Completed"
+                ],
+                [
+                  9,
+                  40,
+                  "2026-12-20",
+                  "Cancelled"
+                ],
+                [
+                  10,
+                  40,
+                  "2026-12-25",
+                  "Completed"
+                ],
+                [
+                  11,
+                  50,
+                  "2026-12-26",
+                  "Pending"
+                ],
+                [
+                  12,
+                  60,
+                  "2026-11-29",
+                  "Completed"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Include only status = 'Completed' and purchase dates from 2026-12-01 inclusive to 2027-01-01 exclusive.",
+            "Count weekend and weekday purchases separately for each customer. A customer with no weekday purchases has weekday_purchases = 0.",
+            "Keep only customers whose weekend_purchases is strictly greater than weekday_purchases.",
+            "Return exactly customer_id, weekend_purchases and weekday_purchases, sorted by weekend_purchases descending, then customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "weekend_purchases",
+              "weekday_purchases"
+            ],
+            "rows": [
+              [
+                10,
+                2,
+                1
+              ],
+              [
+                30,
+                1,
+                0
+              ]
+            ]
+          },
+          "hint": "In MySQL, DAYOFWEEK(date) returns 1 for Sunday and 7 for Saturday. Use two conditional SUM expressions and compare their results in HAVING.",
+          "solution": "SELECT customer_id,\n       SUM(CASE WHEN DAYOFWEEK(purchase_date) IN (1, 7) THEN 1 ELSE 0 END) AS weekend_purchases,\n       SUM(CASE WHEN DAYOFWEEK(purchase_date) NOT IN (1, 7) THEN 1 ELSE 0 END) AS weekday_purchases\nFROM purchases\nWHERE status = 'Completed'\n  AND purchase_date >= '2026-12-01'\n  AND purchase_date < '2027-01-01'\nGROUP BY customer_id\nHAVING weekend_purchases > weekday_purchases\nORDER BY weekend_purchases DESC, customer_id ASC;",
+          "steps": [
+            "Filter the rows first. Cancelled and pending purchases are removed, as are purchase 8 from January and purchase 12 from November.",
+            "December 19 and 26 are Saturdays; December 20 is a Sunday. December 21, 22 and 25 are weekdays.",
+            "For each remaining row, the first CASE returns 1 if it is a weekend and 0 otherwise. The second CASE returns the opposite. SUM adds each flag within the customer group.",
+            "Customer 10 has 2 weekend and 1 weekday purchases; customer 20 has 1 and 1; customer 30 has 1 and 0; customer 40 has 0 and 1.",
+            "HAVING compares the two totals after grouping. Only customers 10 and 30 qualify, and the requested ordering places 10 first."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Delete Abandoned Empty Carts With No Checkout History",
+          "difficulty": "Medium",
+          "topics": [
+            "DELETE",
+            "NOT EXISTS",
+            "Correlated Subquery",
+            "WHERE",
+            "DML"
+          ],
+          "intro": "An e-commerce service wants to clean up old abandoned shopping carts, but it must preserve any cart containing an item or having any checkout attempt, even a failed one. carts has a unique cart_id and a last_activity_date of type DATE. cart_items and checkout_attempts reference cart_id. Assume there are no other referencing tables, all listed values are non-NULL, and no concurrent writes occur.",
+          "tables": [
+            {
+              "name": "carts",
+              "headers": [
+                "cart_id",
+                "status",
+                "last_activity_date"
+              ],
+              "rows": [
+                [
+                  101,
+                  "Abandoned",
+                  "2026-11-20"
+                ],
+                [
+                  102,
+                  "Abandoned",
+                  "2026-11-25"
+                ],
+                [
+                  103,
+                  "Abandoned",
+                  "2026-11-27"
+                ],
+                [
+                  104,
+                  "Abandoned",
+                  "2026-12-01"
+                ],
+                [
+                  105,
+                  "Active",
+                  "2026-11-15"
+                ],
+                [
+                  106,
+                  "Abandoned",
+                  "2026-10-01"
+                ],
+                [
+                  107,
+                  "Purchased",
+                  "2026-11-10"
+                ],
+                [
+                  108,
+                  "Abandoned",
+                  "2026-12-05"
+                ],
+                [
+                  109,
+                  "Abandoned",
+                  "2026-11-30"
+                ]
+              ]
+            },
+            {
+              "name": "cart_items",
+              "headers": [
+                "item_id",
+                "cart_id",
+                "product_id"
+              ],
+              "rows": [
+                [
+                  1,
+                  102,
+                  50
+                ],
+                [
+                  2,
+                  102,
+                  51
+                ],
+                [
+                  3,
+                  105,
+                  52
+                ]
+              ]
+            },
+            {
+              "name": "checkout_attempts",
+              "headers": [
+                "attempt_id",
+                "cart_id",
+                "result"
+              ],
+              "rows": [
+                [
+                  1,
+                  103,
+                  "Failed"
+                ],
+                [
+                  2,
+                  107,
+                  "Succeeded"
+                ],
+                [
+                  3,
+                  103,
+                  "Failed"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write exactly one MySQL 8.0 DELETE statement against carts.",
+            "Delete only carts with status 'Abandoned' and last_activity_date strictly before 2026-12-01 that have no cart_items and no checkout_attempts.",
+            "Any item or checkout attempt protects a cart, regardless of checkout result. Preserve all other carts, including those with last_activity_date exactly 2026-12-01.",
+            "Do not hardcode cart IDs or modify the child tables. The expected output shows the complete remaining carts table in cart_id ascending order for illustration; write only the DELETE."
+          ],
+          "output": {
+            "headers": [
+              "cart_id",
+              "status",
+              "last_activity_date"
+            ],
+            "rows": [
+              [
+                102,
+                "Abandoned",
+                "2026-11-25"
+              ],
+              [
+                103,
+                "Abandoned",
+                "2026-11-27"
+              ],
+              [
+                104,
+                "Abandoned",
+                "2026-12-01"
+              ],
+              [
+                105,
+                "Active",
+                "2026-11-15"
+              ],
+              [
+                107,
+                "Purchased",
+                "2026-11-10"
+              ],
+              [
+                108,
+                "Abandoned",
+                "2026-12-05"
+              ]
+            ]
+          },
+          "hint": "First filter the cart status and date. Then use one NOT EXISTS subquery for each child table, correlated with the cart being considered. Both conditions must be true.",
+          "solution": "DELETE FROM carts\nWHERE status = 'Abandoned'\n  AND last_activity_date < '2026-12-01'\n  AND NOT EXISTS (\n      SELECT 1 FROM cart_items AS i\n      WHERE i.cart_id = carts.cart_id\n  )\n  AND NOT EXISTS (\n      SELECT 1 FROM checkout_attempts AS a\n      WHERE a.cart_id = carts.cart_id\n  );",
+          "steps": [
+            "The status and date conditions initially identify carts 101, 102, 103, 106 and 109. Cart 104 is exactly on the cutoff and is not eligible.",
+            "For cart 102, the cart_items subquery finds two rows. NOT EXISTS is false, so that cart is preserved.",
+            "Cart 103 has no items but has two failed checkout attempts. The second NOT EXISTS is false, so it is preserved as well.",
+            "Carts 101, 106 and 109 have no matching rows in either child table. Both NOT EXISTS conditions are true, so they are deleted.",
+            "The remaining carts are 102, 103, 104, 105, 107 and 108. Neither child table is changed."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find Each Account's Largest Balance Drop From Its Running Peak",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "Window Functions",
+            "MAX OVER",
+            "ROW_NUMBER",
+            "Window Frame",
+            "PARTITION BY"
+          ],
+          "intro": "account_snapshots records a sequence of balance measurements for each account. balance_cents is an integer, and captured_at is a DATETIME. The snapshot_id is unique and breaks ties when timestamps are equal. Define the running peak as the highest balance observed for that account up to and including the current snapshot. The drop at a snapshot is running_peak_cents minus balance_cents. Report the snapshot with the largest drop for each account, breaking ties by the earliest snapshot in chronological order. All columns are non-NULL.",
+          "tables": [
+            {
+              "name": "account_snapshots",
+              "headers": [
+                "snapshot_id",
+                "account_id",
+                "captured_at",
+                "balance_cents"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-20 09:00:00",
+                  10000
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-20 10:00:00",
+                  14000
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-20 10:00:00",
+                  9000
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-20 11:00:00",
+                  13000
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-20 12:00:00",
+                  9000
+                ],
+                [
+                  6,
+                  10,
+                  "2026-12-20 13:00:00",
+                  15000
+                ],
+                [
+                  7,
+                  20,
+                  "2026-12-20 09:00:00",
+                  8000
+                ],
+                [
+                  8,
+                  20,
+                  "2026-12-20 10:00:00",
+                  7000
+                ],
+                [
+                  9,
+                  20,
+                  "2026-12-20 11:00:00",
+                  6000
+                ],
+                [
+                  10,
+                  20,
+                  "2026-12-20 12:00:00",
+                  7500
+                ],
+                [
+                  11,
+                  30,
+                  "2026-12-20 09:00:00",
+                  4000
+                ],
+                [
+                  12,
+                  30,
+                  "2026-12-20 10:00:00",
+                  4000
+                ],
+                [
+                  13,
+                  30,
+                  "2026-12-20 11:00:00",
+                  6000
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Order snapshots within each account by captured_at ascending, then snapshot_id ascending. Compute the maximum balance so far, including the current snapshot.",
+            "Compute drop_cents = running_peak_cents - balance_cents for each snapshot. Do not use future snapshots to calculate the peak.",
+            "Return exactly one snapshot per account: the one with the largest drop_cents. If several snapshots tie, choose the earliest by captured_at, then snapshot_id. Include accounts that never drop (their maximum drop is zero).",
+            "Use CTEs and window functions. Return exactly account_id, snapshot_id, running_peak_cents, balance_cents and drop_cents. Sort by account_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "account_id",
+              "snapshot_id",
+              "running_peak_cents",
+              "balance_cents",
+              "drop_cents"
+            ],
+            "rows": [
+              [
+                10,
+                3,
+                14000,
+                9000,
+                5000
+              ],
+              [
+                20,
+                9,
+                8000,
+                6000,
+                2000
+              ],
+              [
+                30,
+                11,
+                4000,
+                4000,
+                0
+              ]
+            ]
+          },
+          "hint": "Use MAX(balance_cents) OVER (PARTITION BY account_id ORDER BY captured_at, snapshot_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) to get the running peak. In a second CTE, rank the drops with ROW_NUMBER, breaking ties by time and ID.",
+          "solution": "WITH peaks AS (\n    SELECT account_id, snapshot_id, captured_at, balance_cents,\n           MAX(balance_cents) OVER (\n               PARTITION BY account_id\n               ORDER BY captured_at, snapshot_id\n               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n           ) AS running_peak_cents\n    FROM account_snapshots\n), ranked AS (\n    SELECT account_id, snapshot_id, running_peak_cents, balance_cents,\n           running_peak_cents - balance_cents AS drop_cents,\n           ROW_NUMBER() OVER (\n               PARTITION BY account_id\n               ORDER BY (running_peak_cents - balance_cents) DESC,\n                        captured_at ASC, snapshot_id ASC\n           ) AS rn\n    FROM peaks\n)\nSELECT account_id, snapshot_id, running_peak_cents, balance_cents, drop_cents\nFROM ranked\nWHERE rn = 1\nORDER BY account_id;",
+          "steps": [
+            "Partition snapshots by account so one account's balances never affect another account's peak. Within account 10, snapshot 2 comes before snapshot 3 despite their equal timestamps because its ID is smaller.",
+            "Account 10's running peaks for snapshots 1 through 6 are 10000, 14000, 14000, 14000, 14000 and 15000. The corresponding drops are 0, 0, 5000, 1000, 5000 and 0. The later balance of 15000 must not affect earlier peaks.",
+            "Account 10 has a maximum drop of 5000 at both snapshots 3 and 5. ROW_NUMBER ranks snapshot 3 first because it occurs earlier.",
+            "Account 20 has a running peak of 8000 throughout, with drops of 0, 1000, 2000 and 500. Snapshot 9 has the largest drop.",
+            "Account 30 never falls below its running peak, so all three drops are zero. The earliest snapshot, 11, wins the tie.",
+            "Filter rn = 1 to keep the winning snapshot per account and sort by account_id."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
