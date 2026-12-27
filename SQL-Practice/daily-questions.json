@@ -21278,6 +21278,484 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-28",
+      "day": 41,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Gift Cards With Remaining Spendable Credit",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "LEFT JOIN",
+            "WHERE",
+            "GROUP BY",
+            "SUM",
+            "COALESCE",
+            "HAVING",
+            "ORDER BY"
+          ],
+          "intro": "gift_cards stores the original credit of each card in integer cents. redemptions records attempted uses of these cards. Only redemptions with status 'Completed' actually reduce credit. Report active cards that still have positive credit, including cards that have never been used. All listed values are non-NULL; card_id and redemption_id are unique in their respective tables.",
+          "tables": [
+            {
+              "name": "gift_cards",
+              "headers": [
+                "card_id",
+                "initial_cents",
+                "status"
+              ],
+              "rows": [
+                [
+                  10,
+                  10000,
+                  "Active"
+                ],
+                [
+                  20,
+                  6000,
+                  "Active"
+                ],
+                [
+                  30,
+                  4000,
+                  "Active"
+                ],
+                [
+                  40,
+                  9000,
+                  "Inactive"
+                ],
+                [
+                  50,
+                  7000,
+                  "Active"
+                ],
+                [
+                  60,
+                  8000,
+                  "Active"
+                ]
+              ]
+            },
+            {
+              "name": "redemptions",
+              "headers": [
+                "redemption_id",
+                "card_id",
+                "amount_cents",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  2500,
+                  "Completed"
+                ],
+                [
+                  2,
+                  10,
+                  1500,
+                  "Completed"
+                ],
+                [
+                  3,
+                  10,
+                  2000,
+                  "Failed"
+                ],
+                [
+                  4,
+                  20,
+                  1000,
+                  "Pending"
+                ],
+                [
+                  5,
+                  30,
+                  4000,
+                  "Completed"
+                ],
+                [
+                  6,
+                  40,
+                  1000,
+                  "Completed"
+                ],
+                [
+                  7,
+                  60,
+                  5000,
+                  "Completed"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Include only gift cards with status 'Active'. Count only completed redemptions when calculating redeemed_cents.",
+            "Use 0 as redeemed_cents when a card has no completed redemptions. Calculate remaining_cents as initial_cents minus redeemed_cents.",
+            "Keep only cards with remaining_cents strictly greater than zero.",
+            "Return exactly card_id, redeemed_cents, remaining_cents. Sort by remaining_cents descending and card_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "card_id",
+              "redeemed_cents",
+              "remaining_cents"
+            ],
+            "rows": [
+              [
+                50,
+                0,
+                7000
+              ],
+              [
+                10,
+                4000,
+                6000
+              ],
+              [
+                20,
+                0,
+                6000
+              ],
+              [
+                60,
+                5000,
+                3000
+              ]
+            ]
+          },
+          "hint": "Put the completed-redemption condition inside the LEFT JOIN's ON clause to preserve unused cards. Use COALESCE around SUM, then HAVING to filter the computed balance.",
+          "solution": "SELECT g.card_id,\n       COALESCE(SUM(r.amount_cents), 0) AS redeemed_cents,\n       g.initial_cents - COALESCE(SUM(r.amount_cents), 0) AS remaining_cents\nFROM gift_cards AS g\nLEFT JOIN redemptions AS r\n    ON r.card_id = g.card_id AND r.status = 'Completed'\nWHERE g.status = 'Active'\nGROUP BY g.card_id, g.initial_cents\nHAVING remaining_cents > 0\nORDER BY remaining_cents DESC, g.card_id ASC;",
+          "steps": [
+            "Start with the active gift cards: 10, 20, 30, 50 and 60. Card 40 is inactive and must not appear.",
+            "LEFT JOIN only completed redemptions. Card 10 matches amounts 2500 and 1500; its failed redemption does not match. Card 20 has only a pending redemption, and card 50 has no redemption rows. Both cards remain in the joined result with NULL redemption values.",
+            "Group by card and original credit. SUM gives 4000 for card 10, 4000 for card 30 and 5000 for card 60. COALESCE converts the NULL totals for cards 20 and 50 to zero.",
+            "Subtract these totals from the initial credit. The remaining credits for cards 10, 20, 30, 50 and 60 are 6000, 6000, 0, 7000 and 3000 respectively.",
+            "HAVING removes card 30 because its remaining credit is zero. Sort the four remaining cards by credit descending; cards 10 and 20 tie at 6000, so card 10 comes first."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Insert Capped Reimbursements for Approved Expense Claims",
+          "difficulty": "Medium",
+          "topics": [
+            "INSERT INTO SELECT",
+            "LEFT JOIN",
+            "WHERE",
+            "LEAST",
+            "DEFAULT",
+            "PRIMARY KEY",
+            "DML"
+          ],
+          "intro": "expense_claims contains employee expense claims with integer claimed_cents. reimbursements is a permanent table with claim_id as its primary key, amount_cents INT NOT NULL and payment_status VARCHAR(20) NOT NULL DEFAULT 'Pending'. claim_id references expense_claims.claim_id. Create new reimbursement records for eligible claims, paying at most 5000 cents per claim. Existing reimbursements must remain unchanged. All sample values are non-NULL; assume no concurrent writes.",
+          "tables": [
+            {
+              "name": "expense_claims",
+              "headers": [
+                "claim_id",
+                "employee_id",
+                "claimed_cents",
+                "approval_status"
+              ],
+              "rows": [
+                [
+                  101,
+                  10,
+                  7000,
+                  "Approved"
+                ],
+                [
+                  102,
+                  10,
+                  3000,
+                  "Approved"
+                ],
+                [
+                  103,
+                  20,
+                  9000,
+                  "Rejected"
+                ],
+                [
+                  104,
+                  20,
+                  5000,
+                  "Approved"
+                ],
+                [
+                  105,
+                  30,
+                  1000,
+                  "Pending"
+                ],
+                [
+                  106,
+                  30,
+                  1200,
+                  "Approved"
+                ],
+                [
+                  107,
+                  40,
+                  0,
+                  "Approved"
+                ]
+              ]
+            },
+            {
+              "name": "reimbursements",
+              "headers": [
+                "claim_id",
+                "amount_cents",
+                "payment_status"
+              ],
+              "rows": [
+                [
+                  102,
+                  3000,
+                  "Paid"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write exactly one MySQL 8.0 INSERT INTO ... SELECT statement inserting into reimbursements.",
+            "Select only approved claims with claimed_cents > 0 that do not already have a reimbursement, regardless of the existing reimbursement's status.",
+            "Set amount_cents to the smaller of claimed_cents and 5000. Omit payment_status from the INSERT column list so the database applies its default.",
+            "Do not hardcode claim IDs, update existing rows or modify expense_claims. The expected output illustrates the complete reimbursements table after insertion, sorted by claim_id; write only the INSERT statement."
+          ],
+          "output": {
+            "headers": [
+              "claim_id",
+              "amount_cents",
+              "payment_status"
+            ],
+            "rows": [
+              [
+                101,
+                5000,
+                "Pending"
+              ],
+              [
+                102,
+                3000,
+                "Paid"
+              ],
+              [
+                104,
+                5000,
+                "Pending"
+              ],
+              [
+                106,
+                1200,
+                "Pending"
+              ]
+            ]
+          },
+          "hint": "Use a LEFT JOIN from expense_claims to reimbursements and keep rows where the joined primary key is NULL. LEAST calculates the capped amount. Specify only claim_id and amount_cents in the INSERT column list.",
+          "solution": "INSERT INTO reimbursements (claim_id, amount_cents)\nSELECT c.claim_id, LEAST(c.claimed_cents, 5000)\nFROM expense_claims AS c\nLEFT JOIN reimbursements AS r ON r.claim_id = c.claim_id\nWHERE c.approval_status = 'Approved'\n  AND c.claimed_cents > 0\n  AND r.claim_id IS NULL;",
+          "steps": [
+            "The approval and positive-amount filters leave claims 101, 102, 104 and 106. Claim 103 is rejected, 105 is pending, and 107 has a zero amount.",
+            "The LEFT JOIN finds the existing reimbursement for claim 102. Its joined claim_id is not NULL, so the last WHERE condition excludes it. Claims 101, 104 and 106 have no matching reimbursement and remain.",
+            "LEAST returns 5000 for claim 101 (originally 7000), 5000 for claim 104 and 1200 for claim 106.",
+            "The SELECT supplies three rows to the INSERT. Because payment_status is omitted from the column list, each new row receives the default value 'Pending'.",
+            "Claim 102 remains Paid with its original amount of 3000. The final table contains four rows; running the statement again on the unchanged data would insert no new rows."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Top Three Competition Ranks per Hiring Round",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "WHERE",
+            "RANK",
+            "DENSE_RANK",
+            "PARTITION BY",
+            "Window Functions",
+            "ORDER BY"
+          ],
+          "intro": "interview_scores records one result per candidate per hiring round. The pair (round_id, candidate_id) is unique, score is a non-NULL integer, and status is non-NULL. Completed interviews are eligible for rankings; withdrawn or pending interviews are not. Equal scores share the same competition rank, with gaps after ties. Dense ranks also share ranks for ties but do not leave gaps.",
+          "tables": [
+            {
+              "name": "interview_scores",
+              "headers": [
+                "round_id",
+                "candidate_id",
+                "score",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  95,
+                  "Completed"
+                ],
+                [
+                  1,
+                  102,
+                  95,
+                  "Completed"
+                ],
+                [
+                  1,
+                  103,
+                  90,
+                  "Completed"
+                ],
+                [
+                  1,
+                  104,
+                  90,
+                  "Completed"
+                ],
+                [
+                  1,
+                  105,
+                  80,
+                  "Completed"
+                ],
+                [
+                  1,
+                  106,
+                  100,
+                  "Withdrawn"
+                ],
+                [
+                  2,
+                  201,
+                  98,
+                  "Completed"
+                ],
+                [
+                  2,
+                  202,
+                  91,
+                  "Completed"
+                ],
+                [
+                  2,
+                  203,
+                  91,
+                  "Completed"
+                ],
+                [
+                  2,
+                  204,
+                  85,
+                  "Completed"
+                ],
+                [
+                  2,
+                  205,
+                  99,
+                  "Pending"
+                ],
+                [
+                  3,
+                  301,
+                  70,
+                  "Completed"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Exclude all rows whose status is not 'Completed' before ranking.",
+            "Within each round, rank candidates by score descending using both RANK() as competition_rank and DENSE_RANK() as dense_rank. Candidates with equal scores must receive equal ranks; do not use candidate_id to break score ties in the window ordering.",
+            "Keep all candidates with competition_rank <= 3, including ties at rank 3. Do not filter using dense_rank, and do not limit to exactly three candidates.",
+            "Use a CTE and window functions. Return exactly round_id, candidate_id, score, competition_rank, dense_rank. Sort by round_id ascending, competition_rank ascending, candidate_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "round_id",
+              "candidate_id",
+              "score",
+              "competition_rank",
+              "dense_rank"
+            ],
+            "rows": [
+              [
+                1,
+                101,
+                95,
+                1,
+                1
+              ],
+              [
+                1,
+                102,
+                95,
+                1,
+                1
+              ],
+              [
+                1,
+                103,
+                90,
+                3,
+                2
+              ],
+              [
+                1,
+                104,
+                90,
+                3,
+                2
+              ],
+              [
+                2,
+                201,
+                98,
+                1,
+                1
+              ],
+              [
+                2,
+                202,
+                91,
+                2,
+                2
+              ],
+              [
+                2,
+                203,
+                91,
+                2,
+                2
+              ],
+              [
+                3,
+                301,
+                70,
+                1,
+                1
+              ]
+            ]
+          },
+          "hint": "Compute both rank functions inside a CTE after filtering status. RANK skips positions after ties; DENSE_RANK does not. Use the outer WHERE to retain competition ranks 1 through 3.",
+          "solution": "WITH ranked AS (\n    SELECT round_id, candidate_id, score,\n           RANK() OVER (PARTITION BY round_id ORDER BY score DESC) AS competition_rank,\n           DENSE_RANK() OVER (PARTITION BY round_id ORDER BY score DESC) AS dense_rank\n    FROM interview_scores\n    WHERE status = 'Completed'\n)\nSELECT round_id, candidate_id, score, competition_rank, dense_rank\nFROM ranked\nWHERE competition_rank <= 3\nORDER BY round_id, competition_rank, candidate_id;",
+          "steps": [
+            "Remove candidate 106 (withdrawn) and candidate 205 (pending) before computing ranks. Otherwise their higher scores would incorrectly affect eligible candidates.",
+            "PARTITION BY round_id starts ranking independently in each hiring round. In round 1, the eligible scores are 95, 95, 90, 90 and 80.",
+            "RANK assigns 1, 1, 3, 3 and 5 in round 1 because each tied score occupies a position. DENSE_RANK assigns 1, 1, 2, 2 and 3 because it counts distinct scores without gaps.",
+            "Round 2 has eligible scores 98, 91, 91 and 85. Its competition ranks are 1, 2, 2, 4; its dense ranks are 1, 2, 2, 3. The single eligible candidate in round 3 receives both ranks equal to 1.",
+            "The outer WHERE keeps competition ranks at most 3. Candidate 105 and candidate 204 are excluded even though their dense ranks are 3. Both candidates at competition rank 3 in round 1 remain.",
+            "Sort by round, competition rank and candidate ID. Candidate ID is used only to order output, not to calculate ranks."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
