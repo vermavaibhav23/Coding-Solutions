@@ -21756,6 +21756,485 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-29",
+      "day": 42,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Support Calls Crossing a Calendar-Day Boundary",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "DATE",
+            "TIMESTAMPDIFF",
+            "IS NOT NULL",
+            "ORDER BY"
+          ],
+          "intro": "support_calls records call start and end times as MySQL DATETIME values in the same local timezone. A NULL ended_at means that the call is still open. The call_id is unique, started_at is non-NULL, and completed calls have ended_at >= started_at. Operations wants completed calls that end on a later calendar date than they started, even if they last only a few minutes.",
+          "tables": [
+            {
+              "name": "support_calls",
+              "headers": [
+                "call_id",
+                "started_at",
+                "ended_at"
+              ],
+              "rows": [
+                [
+                  1,
+                  "2026-12-20 23:55:00",
+                  "2026-12-21 00:05:00"
+                ],
+                [
+                  2,
+                  "2026-12-21 08:00:00",
+                  "2026-12-21 10:00:00"
+                ],
+                [
+                  3,
+                  "2026-12-21 23:50:00",
+                  "2026-12-22 00:00:00"
+                ],
+                [
+                  4,
+                  "2026-12-21 22:30:00",
+                  null
+                ],
+                [
+                  5,
+                  "2026-12-20 10:00:00",
+                  "2026-12-22 11:30:00"
+                ],
+                [
+                  6,
+                  "2026-12-22 00:00:00",
+                  "2026-12-22 00:10:00"
+                ],
+                [
+                  7,
+                  "2026-12-22 23:59:00",
+                  "2026-12-23 00:00:00"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Include only calls with a non-NULL ended_at whose end calendar date is strictly later than the start calendar date. A call ending exactly at midnight on the following day qualifies.",
+            "Calculate duration_minutes as the total number of complete elapsed minutes, including all days (not just the minutes part of the time).",
+            "Return exactly call_id, duration_minutes. Sort by duration_minutes descending and call_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "call_id",
+              "duration_minutes"
+            ],
+            "rows": [
+              [
+                5,
+                2970
+              ],
+              [
+                1,
+                10
+              ],
+              [
+                3,
+                10
+              ],
+              [
+                7,
+                1
+              ]
+            ]
+          },
+          "hint": "DATE extracts the calendar date from a DATETIME. TIMESTAMPDIFF(MINUTE, start, end) returns elapsed whole minutes.",
+          "solution": "SELECT call_id,\n       TIMESTAMPDIFF(MINUTE, started_at, ended_at) AS duration_minutes\nFROM support_calls\nWHERE ended_at IS NOT NULL\n  AND DATE(ended_at) > DATE(started_at)\nORDER BY duration_minutes DESC, call_id ASC;",
+          "steps": [
+            "Exclude call 4 because its end time is NULL.",
+            "DATE removes the time portion. Calls 1, 3, 5 and 7 have a later end date than start date. Calls 2 and 6 begin and end on the same date, so they are excluded.",
+            "TIMESTAMPDIFF calculates actual elapsed minutes: call 1 lasts 10 minutes, call 3 lasts 10 minutes and call 7 lasts 1 minute. Ending exactly at midnight still gives a different calendar date.",
+            "Call 5 lasts two days and 90 additional minutes, which equals 2 × 1440 + 90 = 2970 minutes.",
+            "Sort by duration descending. Calls 1 and 3 tie at 10 minutes, so call 1 comes first."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Products Bought Exclusively by Customers in One City",
+          "difficulty": "Medium",
+          "topics": [
+            "INNER JOIN",
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "COUNT DISTINCT",
+            "MIN",
+            "ORDER BY"
+          ],
+          "intro": "customers has one row per customer with a non-NULL city. purchases records individual product purchases; purchase_id is unique and customer_id references customers. Product IDs are non-NULL. A product may be bought repeatedly by the same customer. The marketing team wants products with at least two different buyers, all living in the same city. Only completed purchases count; city refers to the current value in customers.",
+          "tables": [
+            {
+              "name": "customers",
+              "headers": [
+                "customer_id",
+                "city"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Chennai"
+                ],
+                [
+                  2,
+                  "Chennai"
+                ],
+                [
+                  3,
+                  "Pune"
+                ],
+                [
+                  4,
+                  "Pune"
+                ],
+                [
+                  5,
+                  "Delhi"
+                ],
+                [
+                  6,
+                  "Chennai"
+                ]
+              ]
+            },
+            {
+              "name": "purchases",
+              "headers": [
+                "purchase_id",
+                "product_id",
+                "customer_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  1,
+                  "Completed"
+                ],
+                [
+                  2,
+                  101,
+                  2,
+                  "Completed"
+                ],
+                [
+                  3,
+                  101,
+                  1,
+                  "Completed"
+                ],
+                [
+                  4,
+                  101,
+                  3,
+                  "Cancelled"
+                ],
+                [
+                  5,
+                  102,
+                  1,
+                  "Completed"
+                ],
+                [
+                  6,
+                  102,
+                  3,
+                  "Completed"
+                ],
+                [
+                  7,
+                  103,
+                  5,
+                  "Completed"
+                ],
+                [
+                  8,
+                  103,
+                  5,
+                  "Completed"
+                ],
+                [
+                  9,
+                  104,
+                  3,
+                  "Completed"
+                ],
+                [
+                  10,
+                  104,
+                  4,
+                  "Completed"
+                ],
+                [
+                  11,
+                  104,
+                  4,
+                  "Completed"
+                ],
+                [
+                  12,
+                  105,
+                  1,
+                  "Pending"
+                ],
+                [
+                  13,
+                  105,
+                  2,
+                  "Pending"
+                ],
+                [
+                  14,
+                  106,
+                  1,
+                  "Completed"
+                ],
+                [
+                  15,
+                  106,
+                  2,
+                  "Completed"
+                ],
+                [
+                  16,
+                  106,
+                  6,
+                  "Completed"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Consider only purchases with status 'Completed'.",
+            "Group by product_id. Keep products with at least two distinct customer IDs and exactly one distinct city among their completed buyers.",
+            "Return exactly product_id, city, buyer_count, where city is the sole city and buyer_count counts distinct customers, not purchase rows.",
+            "Sort by buyer_count descending, then product_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "product_id",
+              "city",
+              "buyer_count"
+            ],
+            "rows": [
+              [
+                106,
+                "Chennai",
+                3
+              ],
+              [
+                101,
+                "Chennai",
+                2
+              ],
+              [
+                104,
+                "Pune",
+                2
+              ]
+            ]
+          },
+          "hint": "Join purchases to customers, filter completed rows before grouping, and use COUNT(DISTINCT ...) twice. After requiring one distinct city, MIN(city) safely returns that city.",
+          "solution": "SELECT p.product_id, MIN(c.city) AS city,\n       COUNT(DISTINCT p.customer_id) AS buyer_count\nFROM purchases AS p\nJOIN customers AS c ON c.customer_id = p.customer_id\nWHERE p.status = 'Completed'\nGROUP BY p.product_id\nHAVING COUNT(DISTINCT p.customer_id) >= 2\n   AND COUNT(DISTINCT c.city) = 1\nORDER BY buyer_count DESC, p.product_id ASC;",
+          "steps": [
+            "Join each purchase to its customer's city. Remove cancelled and pending purchases before aggregation.",
+            "Product 101 has three completed purchase rows but only two different buyers (1 and 2), both from Chennai. The cancelled Pune purchase does not affect it.",
+            "Product 102 has two buyers but two cities, so it fails the city condition. Product 103 has two purchases but only one distinct buyer, so it fails the buyer condition.",
+            "Product 104 has two distinct buyers in Pune. Product 105 has no completed purchases and never forms a group. Product 106 has three distinct buyers, all from Chennai.",
+            "HAVING retains products 101, 104 and 106. MIN(city) returns the single city in each qualifying group, and sorting puts 106 first, then 101 and 104."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Collapse Repeated Shipment Status Updates into Actual Changes",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "LAG",
+            "PARTITION BY",
+            "Window Functions",
+            "WHERE",
+            "ORDER BY"
+          ],
+          "intro": "shipment_updates stores every status report received from a carrier, including repeated reports. event_id is unique, and shipment_id, reported_at and status are non-NULL. Within a shipment, process events in reported_at ascending order, using event_id ascending to resolve equal timestamps. Show the initial known status and each actual status change, omitting consecutive duplicate reports.",
+          "tables": [
+            {
+              "name": "shipment_updates",
+              "headers": [
+                "event_id",
+                "shipment_id",
+                "reported_at",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-20 09:00:00",
+                  "Packed"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-20 09:05:00",
+                  "Packed"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-20 10:00:00",
+                  "In Transit"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-20 10:00:00",
+                  "In Transit"
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-20 10:00:00",
+                  "Delayed"
+                ],
+                [
+                  6,
+                  10,
+                  "2026-12-20 11:00:00",
+                  "In Transit"
+                ],
+                [
+                  7,
+                  10,
+                  "2026-12-20 12:00:00",
+                  "Delivered"
+                ],
+                [
+                  8,
+                  20,
+                  "2026-12-20 09:02:00",
+                  "Packed"
+                ],
+                [
+                  9,
+                  20,
+                  "2026-12-20 09:03:00",
+                  "Packed"
+                ],
+                [
+                  10,
+                  20,
+                  "2026-12-20 11:00:00",
+                  "Delivered"
+                ],
+                [
+                  11,
+                  30,
+                  "2026-12-20 10:00:00",
+                  "Packed"
+                ],
+                [
+                  12,
+                  20,
+                  "2026-12-20 11:05:00",
+                  "Delivered"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use a CTE and LAG() to obtain the immediately preceding status for each event within the same shipment, in reported_at and event_id ascending order.",
+            "Keep each shipment's first event (previous_status should be NULL) and any later event whose status differs from its immediately preceding event. Do not discard a status just because it occurred earlier in the shipment.",
+            "Return exactly shipment_id, event_id, previous_status, current_status, where current_status is the event's status.",
+            "Sort by shipment_id ascending, reported_at ascending, then event_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "shipment_id",
+              "event_id",
+              "previous_status",
+              "current_status"
+            ],
+            "rows": [
+              [
+                10,
+                1,
+                null,
+                "Packed"
+              ],
+              [
+                10,
+                3,
+                "Packed",
+                "In Transit"
+              ],
+              [
+                10,
+                5,
+                "In Transit",
+                "Delayed"
+              ],
+              [
+                10,
+                6,
+                "Delayed",
+                "In Transit"
+              ],
+              [
+                10,
+                7,
+                "In Transit",
+                "Delivered"
+              ],
+              [
+                20,
+                8,
+                null,
+                "Packed"
+              ],
+              [
+                20,
+                10,
+                "Packed",
+                "Delivered"
+              ],
+              [
+                30,
+                11,
+                null,
+                "Packed"
+              ]
+            ]
+          },
+          "hint": "Compute LAG(status) inside the CTE before filtering. Because all actual statuses are non-NULL, a NULL previous_status identifies the first event in each shipment.",
+          "solution": "WITH event_history AS (\n    SELECT shipment_id, event_id, reported_at, status AS current_status,\n           LAG(status) OVER (\n               PARTITION BY shipment_id\n               ORDER BY reported_at, event_id\n           ) AS previous_status\n    FROM shipment_updates\n)\nSELECT shipment_id, event_id, previous_status, current_status\nFROM event_history\nWHERE previous_status IS NULL OR current_status <> previous_status\nORDER BY shipment_id, reported_at, event_id;",
+          "steps": [
+            "PARTITION BY shipment_id creates independent event sequences for shipments 10, 20 and 30. Order by reported_at and then event_id so events 3, 4 and 5 have a deterministic order even though their timestamps match.",
+            "LAG reads the status of the previous report, not the previous distinct status. For shipment 10, event 1 has NULL, event 2 has Packed, event 3 has Packed, event 4 has In Transit, event 5 has In Transit, event 6 has Delayed, and event 7 has In Transit as its previous status.",
+            "Keep the first event, and compare each later event with its immediate predecessor. Events 2 and 4 are consecutive duplicates and are removed. Event 6 is kept because Delayed changes back to In Transit, even though In Transit appeared earlier.",
+            "For shipment 20, event 8 is the first event and event 10 changes Packed to Delivered. Events 9 and 12 repeat the immediately previous status and are removed. Shipment 30 has only event 11, which is retained.",
+            "The outer query filters only after LAG has been calculated over all reports. The final sort yields the eight change records in shipment and event order."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
