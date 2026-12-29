@@ -22235,6 +22235,516 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2026-12-30",
+      "day": 43,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Compare Product Prices Across Two Stores",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "Self JOIN",
+            "WHERE",
+            "Arithmetic Expressions",
+            "ORDER BY"
+          ],
+          "intro": "store_prices contains one current listing per (store_id, product_id). price_cents is a positive integer, and is_active is 1 for a currently available listing or 0 otherwise. The pricing team wants to compare stores 10 and 20 and identify products that are available at both stores but cost more at store 20.",
+          "tables": [
+            {
+              "name": "store_prices",
+              "headers": [
+                "store_id",
+                "product_id",
+                "price_cents",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  10,
+                  101,
+                  1200,
+                  1
+                ],
+                [
+                  20,
+                  101,
+                  1500,
+                  1
+                ],
+                [
+                  10,
+                  102,
+                  900,
+                  1
+                ],
+                [
+                  20,
+                  102,
+                  800,
+                  1
+                ],
+                [
+                  10,
+                  103,
+                  2000,
+                  1
+                ],
+                [
+                  20,
+                  103,
+                  2000,
+                  1
+                ],
+                [
+                  10,
+                  104,
+                  500,
+                  1
+                ],
+                [
+                  20,
+                  104,
+                  900,
+                  0
+                ],
+                [
+                  10,
+                  105,
+                  700,
+                  1
+                ],
+                [
+                  20,
+                  105,
+                  1000,
+                  1
+                ],
+                [
+                  10,
+                  106,
+                  400,
+                  1
+                ],
+                [
+                  30,
+                  106,
+                  800,
+                  1
+                ],
+                [
+                  20,
+                  107,
+                  1100,
+                  1
+                ],
+                [
+                  10,
+                  108,
+                  1500,
+                  0
+                ],
+                [
+                  20,
+                  108,
+                  2100,
+                  1
+                ],
+                [
+                  10,
+                  109,
+                  1000,
+                  1
+                ],
+                [
+                  20,
+                  109,
+                  1800,
+                  1
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Compare store 10 with store 20 for the same product_id. Include only products with an active listing at BOTH stores.",
+            "Keep only products whose price at store 20 is strictly greater than their price at store 10. Listings at other stores must not affect the result.",
+            "Return exactly product_id, store_10_price, store_20_price, price_difference (store 20 minus store 10, all amounts in cents).",
+            "Sort by price_difference descending, then product_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "product_id",
+              "store_10_price",
+              "store_20_price",
+              "price_difference"
+            ],
+            "rows": [
+              [
+                109,
+                1000,
+                1800,
+                800
+              ],
+              [
+                101,
+                1200,
+                1500,
+                300
+              ],
+              [
+                105,
+                700,
+                1000,
+                300
+              ]
+            ]
+          },
+          "hint": "Use two aliases of store_prices and join them on product_id. Restrict one alias to store 10 and the other to store 20; filter active listings on both sides.",
+          "solution": "SELECT a.product_id, a.price_cents AS store_10_price,\n       b.price_cents AS store_20_price,\n       b.price_cents - a.price_cents AS price_difference\nFROM store_prices AS a\nJOIN store_prices AS b ON a.product_id = b.product_id\nWHERE a.store_id = 10 AND b.store_id = 20\n  AND a.is_active = 1 AND b.is_active = 1\n  AND b.price_cents > a.price_cents\nORDER BY price_difference DESC, a.product_id ASC;",
+          "steps": [
+            "The two aliases represent separate listings for the same product. Matching product_id lets us compare prices horizontally in one row.",
+            "Restrict a to store 10 and b to store 20. Products 106 and 107 do not have listings at both required stores, so they cannot qualify.",
+            "Products 104 and 108 have an inactive listing at one required store; both are excluded. Product 102 is cheaper at store 20 and product 103 has equal prices, so they fail the strict price comparison.",
+            "Product 101 costs 300 cents more at store 20, product 105 also costs 300 cents more, and product 109 costs 800 cents more.",
+            "Sort by the difference from highest to lowest; for the 300-cent tie, product 101 precedes product 105."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Carry Forward the Last Known Sensor Reading",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "ROW_NUMBER",
+            "MAX OVER",
+            "CASE",
+            "ROWS Frame",
+            "LEFT JOIN",
+            "Window Functions",
+            "NULL Handling"
+          ],
+          "intro": "sensor_readings contains readings for multiple sensors. reading_id is unique, sensor_id and observed_at are non-NULL, and temperature_c is a nullable signed integer. NULL means no measurement was available; zero is a valid measurement. For every reading, report the last known temperature as of that event, including the current reading when non-NULL. Never borrow a value from a future event or a different sensor. Sort events within a sensor by observed_at, then reading_id to resolve ties.",
+          "tables": [
+            {
+              "name": "sensor_readings",
+              "headers": [
+                "reading_id",
+                "sensor_id",
+                "observed_at",
+                "temperature_c"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-20 09:00:00",
+                  null
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-20 09:05:00",
+                  18
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-20 09:05:00",
+                  null
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-20 09:10:00",
+                  0
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-20 09:15:00",
+                  null
+                ],
+                [
+                  6,
+                  20,
+                  "2026-12-20 09:00:00",
+                  25
+                ],
+                [
+                  7,
+                  20,
+                  "2026-12-20 09:03:00",
+                  null
+                ],
+                [
+                  8,
+                  20,
+                  "2026-12-20 09:05:00",
+                  22
+                ],
+                [
+                  9,
+                  20,
+                  "2026-12-20 09:06:00",
+                  null
+                ],
+                [
+                  10,
+                  30,
+                  "2026-12-20 09:00:00",
+                  null
+                ],
+                [
+                  11,
+                  30,
+                  "2026-12-20 09:05:00",
+                  null
+                ],
+                [
+                  12,
+                  10,
+                  "2026-12-20 09:02:00",
+                  null
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Keep every input reading, even if it and all earlier readings for its sensor have NULL temperatures.",
+            "For each row, calculate last_known_temperature as the most recent non-NULL temperature from that sensor at or before the current event. If no such reading exists, return NULL.",
+            "Return exactly sensor_id, reading_id, temperature_c, last_known_temperature.",
+            "Sort by sensor_id ascending, observed_at ascending, then reading_id ascending. Use MySQL 8.0-compatible syntax; IGNORE NULLS is not supported."
+          ],
+          "output": {
+            "headers": [
+              "sensor_id",
+              "reading_id",
+              "temperature_c",
+              "last_known_temperature"
+            ],
+            "rows": [
+              [
+                10,
+                1,
+                null,
+                null
+              ],
+              [
+                10,
+                12,
+                null,
+                null
+              ],
+              [
+                10,
+                2,
+                18,
+                18
+              ],
+              [
+                10,
+                3,
+                null,
+                18
+              ],
+              [
+                10,
+                4,
+                0,
+                0
+              ],
+              [
+                10,
+                5,
+                null,
+                0
+              ],
+              [
+                20,
+                6,
+                25,
+                25
+              ],
+              [
+                20,
+                7,
+                null,
+                25
+              ],
+              [
+                20,
+                8,
+                22,
+                22
+              ],
+              [
+                20,
+                9,
+                null,
+                22
+              ],
+              [
+                30,
+                10,
+                null,
+                null
+              ],
+              [
+                30,
+                11,
+                null,
+                null
+              ]
+            ]
+          },
+          "hint": "Assign each sensor's events a sequential position with ROW_NUMBER. A running MAX of CASE WHEN temperature_c IS NOT NULL THEN position END finds the position of the last known reading, not the maximum temperature. Join back to retrieve its value.",
+          "solution": "WITH numbered AS (\n    SELECT reading_id, sensor_id, observed_at, temperature_c,\n           ROW_NUMBER() OVER (\n               PARTITION BY sensor_id ORDER BY observed_at, reading_id\n           ) AS event_pos\n    FROM sensor_readings\n), located AS (\n    SELECT numbered.*,\n           MAX(CASE WHEN temperature_c IS NOT NULL THEN event_pos END) OVER (\n               PARTITION BY sensor_id ORDER BY event_pos\n               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n           ) AS last_pos\n    FROM numbered\n)\nSELECT l.sensor_id, l.reading_id, l.temperature_c,\n       n.temperature_c AS last_known_temperature\nFROM located AS l\nLEFT JOIN numbered AS n\n    ON n.sensor_id = l.sensor_id AND n.event_pos = l.last_pos\nORDER BY l.sensor_id, l.observed_at, l.reading_id;",
+          "steps": [
+            "ROW_NUMBER creates event positions independently for each sensor. Sensor 10 has reading IDs 1, 12, 2, 3, 4 and 5 in chronological order; the larger ID 12 does not mean it happened last.",
+            "The CASE expression returns the event position only if its temperature is non-NULL. For sensor 10 those values are NULL, NULL, 3, NULL, 5, NULL.",
+            "The running MAX over positions up to the current row becomes NULL, NULL, 3, 3, 5, 5. Because positions increase with time, the maximum position is the most recent available reading. Taking MAX of temperatures instead would be incorrect when readings decrease.",
+            "LEFT JOIN back to the numbered readings by sensor and last position. Sensor 10 receives NULL, NULL, 18, 18, 0, 0. Zero is not NULL and replaces 18.",
+            "Sensor 20 receives 25, 25, 22, 22. Sensor 30 has never supplied a temperature, so both rows remain NULL. LEFT JOIN retains those rows even without a matching last position.",
+            "Select the four required columns and sort using the original event order, including the tie-breaker."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Create a Project Allocation Table With Integrity Constraints",
+          "difficulty": "Medium",
+          "topics": [
+            "CREATE TABLE",
+            "Composite Primary Key",
+            "FOREIGN KEY",
+            "CHECK",
+            "NOT NULL",
+            "DEFAULT",
+            "DDL"
+          ],
+          "intro": "Existing InnoDB tables employees and projects have signed INT primary keys employee_id and project_id. Create a new, initially empty InnoDB table project_allocations to record the percentage of an employee's working time assigned to a project. Each employee may be assigned to multiple projects, and each project may have multiple employees, but a given employee-project pair may occur only once. Use MySQL 8.0.16 or later, where CHECK constraints are enforced.",
+          "tables": [
+            {
+              "name": "employees",
+              "headers": [
+                "employee_id"
+              ],
+              "rows": [
+                [
+                  1
+                ],
+                [
+                  2
+                ],
+                [
+                  3
+                ]
+              ]
+            },
+            {
+              "name": "projects",
+              "headers": [
+                "project_id"
+              ],
+              "rows": [
+                [
+                  10
+                ],
+                [
+                  20
+                ]
+              ]
+            },
+            {
+              "name": "Required project_allocations schema",
+              "headers": [
+                "column",
+                "type",
+                "constraints"
+              ],
+              "rows": [
+                [
+                  "employee_id",
+                  "INT",
+                  "NOT NULL; foreign key to employees(employee_id)"
+                ],
+                [
+                  "project_id",
+                  "INT",
+                  "NOT NULL; foreign key to projects(project_id)"
+                ],
+                [
+                  "allocation_percent",
+                  "INT",
+                  "NOT NULL; DEFAULT 100; CHECK 1 through 100 inclusive"
+                ],
+                [
+                  "assigned_on",
+                  "DATE",
+                  "NOT NULL"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write exactly one CREATE TABLE statement for project_allocations, with the four columns and types shown. Use ENGINE=InnoDB.",
+            "Define a composite primary key on (employee_id, project_id) in that order, and foreign keys to the existing employees and projects tables.",
+            "Define a CHECK constraint named chk_allocation_percent that rejects allocation_percent values outside 1 through 100 inclusive. The column must be NOT NULL with DEFAULT 100. assigned_on must be NOT NULL.",
+            "Do not insert any rows, alter the parent tables or enforce a cross-row sum of percentages. The expected output illustrates the empty newly created table; CREATE TABLE itself returns no result rows."
+          ],
+          "output": {
+            "headers": [
+              "employee_id",
+              "project_id",
+              "allocation_percent",
+              "assigned_on"
+            ],
+            "rows": []
+          },
+          "hint": "A table-level PRIMARY KEY can contain multiple columns. Use separate FOREIGN KEY clauses, and CHECK (allocation_percent BETWEEN 1 AND 100). NOT NULL is necessary in addition to CHECK.",
+          "solution": "CREATE TABLE project_allocations (\n    employee_id INT NOT NULL,\n    project_id INT NOT NULL,\n    allocation_percent INT NOT NULL DEFAULT 100,\n    assigned_on DATE NOT NULL,\n    PRIMARY KEY (employee_id, project_id),\n    FOREIGN KEY (employee_id) REFERENCES employees (employee_id),\n    FOREIGN KEY (project_id) REFERENCES projects (project_id),\n    CONSTRAINT chk_allocation_percent CHECK (allocation_percent BETWEEN 1 AND 100)\n) ENGINE=InnoDB;",
+          "steps": [
+            "Define the columns with the specified types. allocation_percent defaults to 100 when omitted, while assigned_on must be supplied for a future insertion.",
+            "The composite primary key makes the pair unique. For example, (1,10) and (1,20) may coexist, as may (2,10), but a second (1,10) is rejected.",
+            "The foreign keys ensure every allocation references an existing employee and project. A future allocation for employee 99 would be rejected because the sample employees table has no employee 99.",
+            "The named CHECK permits 1 and 100 as well as values between them; 0 and 101 are rejected. NOT NULL separately rejects NULL because a CHECK alone does not reject an UNKNOWN result.",
+            "The statement creates an empty table. No sample records are inserted, and the row-level CHECK does not impose a total allocation across multiple projects."
+          ],
+          "initial": "",
+          "solvedInitially": false,
+          "checks": [
+            {
+              "pattern": "\\bCREATE\\s+TABLE\\s+`?project_allocations`?\\s*\\(",
+              "error": "Create the project_allocations table."
+            },
+            {
+              "pattern": "\\bPRIMARY\\s+KEY\\s*\\(\\s*`?employee_id`?\\s*,\\s*`?project_id`?\\s*\\)",
+              "error": "Use the required composite primary key."
+            },
+            {
+              "pattern": "\\bFOREIGN\\s+KEY\\s*\\(\\s*`?employee_id`?\\s*\\)\\s*REFERENCES\\s+`?employees`?\\s*\\(\\s*`?employee_id`?\\s*\\)",
+              "error": "Reference employees(employee_id)."
+            },
+            {
+              "pattern": "\\bFOREIGN\\s+KEY\\s*\\(\\s*`?project_id`?\\s*\\)\\s*REFERENCES\\s+`?projects`?\\s*\\(\\s*`?project_id`?\\s*\\)",
+              "error": "Reference projects(project_id)."
+            },
+            {
+              "pattern": "\\bCONSTRAINT\\s+`?chk_allocation_percent`?\\s+CHECK\\s*\\(",
+              "error": "Add the named CHECK constraint."
+            },
+            {
+              "pattern": "\\bENGINE\\s*=\\s*InnoDB\\b",
+              "error": "Use the InnoDB storage engine."
+            }
+          ]
+        }
+      ]
     }
   ]
 }
