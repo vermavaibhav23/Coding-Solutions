@@ -22745,6 +22745,624 @@
           ]
         }
       ]
+    },
+    {
+      "date": "2026-12-31",
+      "day": 44,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Audit Uploaded Files Against Allowed MIME Extensions",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "LEFT JOIN",
+            "LOWER",
+            "SUBSTRING_INDEX",
+            "LOCATE",
+            "IS NULL",
+            "ORDER BY"
+          ],
+          "intro": "file_uploads stores filenames and declared MIME types, all non-NULL. allowed_extensions lists permitted lowercase, nonempty extensions without a leading dot for each MIME type; each pair is unique. MIME types are normalized to lowercase. A valid filename contains a dot and its final suffix matches an allowed extension for its MIME type, ignoring case. Report invalid uploads, including unknown MIME types and filenames without an extension. This is a metadata audit, not actual content validation.",
+          "tables": [
+            {
+              "name": "file_uploads",
+              "headers": [
+                "upload_id",
+                "file_name",
+                "mime_type"
+              ],
+              "rows": [
+                [
+                  1,
+                  "photo.JPG",
+                  "image/jpeg"
+                ],
+                [
+                  2,
+                  "holiday.png",
+                  "image/jpeg"
+                ],
+                [
+                  3,
+                  "report.final.PDF",
+                  "application/pdf"
+                ],
+                [
+                  4,
+                  "pdf",
+                  "application/pdf"
+                ],
+                [
+                  5,
+                  "archive.zip",
+                  "application/zip"
+                ],
+                [
+                  6,
+                  "portrait.jpeg",
+                  "image/jpeg"
+                ],
+                [
+                  7,
+                  "notes.txt",
+                  "text/plain"
+                ],
+                [
+                  8,
+                  "notes.txt",
+                  "application/pdf"
+                ],
+                [
+                  9,
+                  "scan.",
+                  "application/pdf"
+                ],
+                [
+                  10,
+                  "image.PnG",
+                  "image/png"
+                ],
+                [
+                  11,
+                  "image.jpg.exe",
+                  "image/jpeg"
+                ]
+              ]
+            },
+            {
+              "name": "allowed_extensions",
+              "headers": [
+                "mime_type",
+                "extension"
+              ],
+              "rows": [
+                [
+                  "image/jpeg",
+                  "jpg"
+                ],
+                [
+                  "image/jpeg",
+                  "jpeg"
+                ],
+                [
+                  "image/png",
+                  "png"
+                ],
+                [
+                  "application/pdf",
+                  "pdf"
+                ],
+                [
+                  "text/plain",
+                  "txt"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use only the characters after the final dot as the extension; convert the suffix to lowercase. A filename without a dot is invalid even if its entire name matches an allowed extension.",
+            "An upload is invalid when no permitted (mime_type, extension) pair matches. A trailing dot gives an empty extension, which is invalid. Unknown MIME types are invalid.",
+            "Return upload_id, file_name, mime_type for invalid uploads, ordered by upload_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "upload_id",
+              "file_name",
+              "mime_type"
+            ],
+            "rows": [
+              [
+                2,
+                "holiday.png",
+                "image/jpeg"
+              ],
+              [
+                4,
+                "pdf",
+                "application/pdf"
+              ],
+              [
+                5,
+                "archive.zip",
+                "application/zip"
+              ],
+              [
+                8,
+                "notes.txt",
+                "application/pdf"
+              ],
+              [
+                9,
+                "scan.",
+                "application/pdf"
+              ],
+              [
+                11,
+                "image.jpg.exe",
+                "image/jpeg"
+              ]
+            ]
+          },
+          "hint": "Use SUBSTRING_INDEX with a negative count to get the last suffix. LEFT JOIN on both MIME type and normalized extension, allowing a match only if there is a dot.",
+          "solution": "SELECT f.upload_id, f.file_name, f.mime_type\nFROM file_uploads AS f\nLEFT JOIN allowed_extensions AS a\n  ON a.mime_type = f.mime_type\n AND a.extension = LOWER(SUBSTRING_INDEX(f.file_name, '.', -1))\n AND LOCATE('.', f.file_name) > 0\nWHERE a.extension IS NULL\nORDER BY f.upload_id;",
+          "steps": [
+            "SUBSTRING_INDEX(file_name, '.', -1) extracts the final suffix: photo.JPG gives JPG and report.final.PDF gives PDF. LOWER normalizes them.",
+            "The join matches MIME type and extension together. Uploads 1, 3, 6, 7 and 10 have valid pairs. Upload 2 has png but declares image/jpeg.",
+            "Upload 4 is named pdf without a dot. LOCATE returns zero, preventing a false match even though SUBSTRING_INDEX returns pdf.",
+            "Upload 5 has an unknown MIME type, 8 has an incompatible suffix, 9 has an empty suffix and 11 ends in exe rather than jpg. All remain unmatched.",
+            "LEFT JOIN preserves unmatched uploads with NULL columns on the right. Filter those rows and sort by ID."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Measure Score Improvement Using Matched Student Assessments",
+          "difficulty": "Medium",
+          "topics": [
+            "INNER JOIN",
+            "GROUP BY",
+            "HAVING",
+            "AVG",
+            "ROUND",
+            "WHERE",
+            "Paired Comparison"
+          ],
+          "intro": "assessment_scores records at most one row per (course_id, student_id, assessment_no). Assessment 1 is the baseline and assessment 2 is the follow-up. A NULL score means the student did not complete that assessment; other assessment numbers are irrelevant. Scores are signed integers from 0 to 100. For a fair comparison, use only students with non-NULL scores in both assessments in the same course.",
+          "tables": [
+            {
+              "name": "assessment_scores",
+              "headers": [
+                "course_id",
+                "student_id",
+                "assessment_no",
+                "score"
+              ],
+              "rows": [
+                [
+                  10,
+                  1,
+                  1,
+                  60
+                ],
+                [
+                  10,
+                  1,
+                  2,
+                  80
+                ],
+                [
+                  10,
+                  2,
+                  1,
+                  70
+                ],
+                [
+                  10,
+                  2,
+                  2,
+                  75
+                ],
+                [
+                  10,
+                  3,
+                  1,
+                  90
+                ],
+                [
+                  10,
+                  3,
+                  2,
+                  85
+                ],
+                [
+                  10,
+                  4,
+                  1,
+                  20
+                ],
+                [
+                  10,
+                  5,
+                  2,
+                  100
+                ],
+                [
+                  10,
+                  6,
+                  1,
+                  50
+                ],
+                [
+                  10,
+                  6,
+                  2,
+                  null
+                ],
+                [
+                  10,
+                  1,
+                  3,
+                  100
+                ],
+                [
+                  20,
+                  1,
+                  1,
+                  80
+                ],
+                [
+                  20,
+                  1,
+                  2,
+                  70
+                ],
+                [
+                  20,
+                  2,
+                  1,
+                  60
+                ],
+                [
+                  20,
+                  2,
+                  2,
+                  65
+                ],
+                [
+                  30,
+                  1,
+                  1,
+                  40
+                ],
+                [
+                  30,
+                  1,
+                  2,
+                  90
+                ],
+                [
+                  30,
+                  2,
+                  1,
+                  50
+                ],
+                [
+                  30,
+                  2,
+                  2,
+                  null
+                ],
+                [
+                  40,
+                  1,
+                  1,
+                  55
+                ],
+                [
+                  40,
+                  1,
+                  2,
+                  70
+                ],
+                [
+                  40,
+                  2,
+                  1,
+                  75
+                ],
+                [
+                  40,
+                  2,
+                  2,
+                  80
+                ],
+                [
+                  50,
+                  1,
+                  1,
+                  70
+                ],
+                [
+                  50,
+                  1,
+                  2,
+                  80
+                ],
+                [
+                  50,
+                  2,
+                  1,
+                  90
+                ],
+                [
+                  50,
+                  2,
+                  2,
+                  80
+                ],
+                [
+                  60,
+                  1,
+                  1,
+                  50
+                ],
+                [
+                  60,
+                  1,
+                  2,
+                  60
+                ],
+                [
+                  60,
+                  2,
+                  1,
+                  50
+                ],
+                [
+                  60,
+                  2,
+                  2,
+                  60
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Pair assessment 1 with assessment 2 for the same student and course. Exclude students missing either assessment or with a NULL score on either.",
+            "Keep only courses with at least two paired students and a strictly positive average score improvement (follow-up minus baseline). Use the unrounded average for the filter.",
+            "Return course_id, paired_students, avg_improvement rounded to two decimal places. Sort by displayed avg_improvement descending, then course_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "course_id",
+              "paired_students",
+              "avg_improvement"
+            ],
+            "rows": [
+              [
+                40,
+                2,
+                10
+              ],
+              [
+                60,
+                2,
+                10
+              ],
+              [
+                10,
+                3,
+                6.67
+              ]
+            ]
+          },
+          "hint": "Self-join on student_id and course_id, restricting aliases to assessments 1 and 2. Aggregate differences only after creating valid pairs.",
+          "solution": "SELECT a.course_id, COUNT(*) AS paired_students,\n       ROUND(AVG(b.score - a.score), 2) AS avg_improvement\nFROM assessment_scores AS a\nJOIN assessment_scores AS b\n  ON a.course_id = b.course_id AND a.student_id = b.student_id\nWHERE a.assessment_no = 1 AND b.assessment_no = 2\n  AND a.score IS NOT NULL AND b.score IS NOT NULL\nGROUP BY a.course_id\nHAVING COUNT(*) >= 2 AND AVG(b.score - a.score) > 0\nORDER BY avg_improvement DESC, a.course_id ASC;",
+          "steps": [
+            "The self-join pairs baseline and follow-up rows by both course and student. Joining only by student would mix courses.",
+            "For course 10, students 1, 2 and 3 have valid pairs. Their changes are +20, +5 and -5. Student 4 lacks a follow-up, student 5 lacks a baseline, and student 6 has a NULL follow-up. Assessment 3 is ignored.",
+            "Course 10 has three pairs and average change 20/3 = 6.67 after rounding. Course 20 averages (-10 + 5)/2 = -2.5 and fails. Course 30 has only one pair and fails despite a large improvement.",
+            "Course 40 has changes +15 and +5, averaging 10. Course 50 averages zero and fails. Course 60 has two changes of +10, averaging 10.",
+            "HAVING filters after grouping using the unrounded average. The displayed average is rounded, and the tie between courses 40 and 60 is ordered by course ID."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find On-Time Deliveries Immediately After Two Late Deliveries",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "LAG",
+            "PARTITION BY",
+            "Window Functions",
+            "CASE",
+            "ORDER BY"
+          ],
+          "intro": "delivery_history has one row per delivery with unique delivery_id and non-NULL supplier_id, delivered_at, promised_at and status. Status is DELIVERED or CANCELLED. Cancelled records have administrative timestamps and should be ignored. A completed delivery is late when delivered_at is greater than promised_at; equality is on time. Identify each on-time delivery whose two immediately preceding completed deliveries were both late, for the same supplier.",
+          "tables": [
+            {
+              "name": "delivery_history",
+              "headers": [
+                "delivery_id",
+                "supplier_id",
+                "delivered_at",
+                "promised_at",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-12-20 10:00:00",
+                  "2026-12-20 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-12-21 10:00:00",
+                  "2026-12-21 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-21 12:00:00",
+                  "2026-12-21 12:00:00",
+                  "CANCELLED"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-12-22 10:00:00",
+                  "2026-12-22 10:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  5,
+                  10,
+                  "2026-12-23 10:00:00",
+                  "2026-12-23 11:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  6,
+                  10,
+                  "2026-12-24 10:00:00",
+                  "2026-12-24 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  7,
+                  10,
+                  "2026-12-25 10:00:00",
+                  "2026-12-25 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  8,
+                  10,
+                  "2026-12-25 10:00:00",
+                  "2026-12-25 11:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  9,
+                  20,
+                  "2026-12-20 10:00:00",
+                  "2026-12-20 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  10,
+                  20,
+                  "2026-12-21 10:00:00",
+                  "2026-12-21 11:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  11,
+                  20,
+                  "2026-12-22 10:00:00",
+                  "2026-12-22 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  12,
+                  20,
+                  "2026-12-23 10:00:00",
+                  "2026-12-23 11:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  13,
+                  30,
+                  "2026-12-20 10:00:00",
+                  "2026-12-20 11:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  14,
+                  40,
+                  "2026-12-20 10:00:00",
+                  "2026-12-20 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  15,
+                  40,
+                  "2026-12-21 10:00:00",
+                  "2026-12-21 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  16,
+                  40,
+                  "2026-12-22 10:00:00",
+                  "2026-12-22 09:00:00",
+                  "DELIVERED"
+                ],
+                [
+                  17,
+                  40,
+                  "2026-12-23 10:00:00",
+                  "2026-12-23 11:00:00",
+                  "DELIVERED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Ignore CANCELLED rows before determining preceding deliveries. Partition by supplier_id and order by delivered_at ascending, then delivery_id ascending.",
+            "An on-time delivery qualifies only if both immediately preceding completed deliveries were late. Three or more late deliveries followed by an on-time delivery also qualifies. The first two completed deliveries for each supplier cannot qualify.",
+            "Return supplier_id, recovery_delivery_id, previous_late_id, second_previous_late_id. The latter two IDs refer to the immediate predecessor and the delivery two positions earlier, respectively.",
+            "Sort by supplier_id, recovery delivery's delivered_at, then recovery delivery_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "supplier_id",
+              "recovery_delivery_id",
+              "previous_late_id",
+              "second_previous_late_id"
+            ],
+            "rows": [
+              [
+                10,
+                4,
+                2,
+                1
+              ],
+              [
+                10,
+                8,
+                7,
+                6
+              ],
+              [
+                40,
+                17,
+                16,
+                15
+              ]
+            ]
+          },
+          "hint": "Create an is_late flag on completed deliveries. Use LAG with offsets 1 and 2 for flags and IDs, then filter in an outer query.",
+          "solution": "WITH completed AS (\n    SELECT delivery_id, supplier_id, delivered_at,\n           CASE WHEN delivered_at > promised_at THEN 1 ELSE 0 END AS is_late\n    FROM delivery_history\n    WHERE status = 'DELIVERED'\n), history AS (\n    SELECT completed.*,\n           LAG(is_late, 1) OVER w AS prev_late,\n           LAG(is_late, 2) OVER w AS prev2_late,\n           LAG(delivery_id, 1) OVER w AS previous_late_id,\n           LAG(delivery_id, 2) OVER w AS second_previous_late_id\n    FROM completed\n    WINDOW w AS (PARTITION BY supplier_id ORDER BY delivered_at, delivery_id)\n)\nSELECT supplier_id, delivery_id AS recovery_delivery_id,\n       previous_late_id, second_previous_late_id\nFROM history\nWHERE is_late = 0 AND prev_late = 1 AND prev2_late = 1\nORDER BY supplier_id, delivered_at, delivery_id;",
+          "steps": [
+            "The first CTE removes cancelled rows before computing windows and creates a late flag. Equality with the promised timestamp is on time.",
+            "Supplier 10's completed IDs in order are 1, 2, 4, 5, 6, 7, 8. The flags are 1, 1, 0, 0, 1, 1, 0. IDs 7 and 8 have identical delivered_at, so their IDs resolve the tie.",
+            "LAG with offset 1 retrieves the previous flag and ID; offset 2 retrieves the flag and ID two rows earlier. For ID 4 these flags are both 1 with IDs 2 and 1. Cancelled ID 3 does not interrupt the sequence.",
+            "ID 5 follows an on-time delivery, so it does not qualify. ID 8 qualifies because IDs 7 and 6 are late. Supplier 20 alternates late and on-time deliveries; supplier 30 has only one row. Neither qualifies.",
+            "Supplier 40 has three late deliveries before ID 17. Its immediate predecessors 16 and 15 are both late, so it qualifies. Apply the filter after calculating the windows and sort the output."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
