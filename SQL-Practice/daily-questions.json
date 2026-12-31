@@ -23363,6 +23363,546 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2027-01-01",
+      "day": 45,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Customers Using Multiple Shipping Addresses in a Month",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "COUNT(DISTINCT)",
+            "ORDER BY"
+          ],
+          "intro": "orders contains one row per order. order_date is a DATE. shipping_address_id identifies a saved shipping address and can be NULL for pickup orders. Different address IDs represent different addresses. Find customers who used at least two distinct shipping addresses for completed orders during December 2026.",
+          "tables": [
+            {
+              "name": "orders",
+              "headers": [
+                "order_id",
+                "customer_id",
+                "order_date",
+                "status",
+                "shipping_address_id"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  "2026-12-01",
+                  "COMPLETED",
+                  11
+                ],
+                [
+                  2,
+                  101,
+                  "2026-12-05",
+                  "COMPLETED",
+                  11
+                ],
+                [
+                  3,
+                  101,
+                  "2026-12-31",
+                  "COMPLETED",
+                  12
+                ],
+                [
+                  4,
+                  101,
+                  "2026-12-20",
+                  "COMPLETED",
+                  null
+                ],
+                [
+                  5,
+                  102,
+                  "2026-12-02",
+                  "COMPLETED",
+                  21
+                ],
+                [
+                  6,
+                  102,
+                  "2026-12-12",
+                  "CANCELLED",
+                  22
+                ],
+                [
+                  7,
+                  102,
+                  "2027-01-01",
+                  "COMPLETED",
+                  23
+                ],
+                [
+                  8,
+                  103,
+                  "2026-12-03",
+                  "COMPLETED",
+                  31
+                ],
+                [
+                  9,
+                  103,
+                  "2026-12-04",
+                  "COMPLETED",
+                  32
+                ],
+                [
+                  10,
+                  103,
+                  "2026-12-05",
+                  "COMPLETED",
+                  33
+                ],
+                [
+                  11,
+                  104,
+                  "2026-11-30",
+                  "COMPLETED",
+                  41
+                ],
+                [
+                  12,
+                  104,
+                  "2026-12-01",
+                  "COMPLETED",
+                  42
+                ],
+                [
+                  13,
+                  105,
+                  "2026-12-15",
+                  "COMPLETED",
+                  51
+                ],
+                [
+                  14,
+                  105,
+                  "2026-12-16",
+                  "COMPLETED",
+                  52
+                ],
+                [
+                  15,
+                  106,
+                  "2026-12-01",
+                  "COMPLETED",
+                  null
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Consider only COMPLETED orders with order_date on or after 2026-12-01 and before 2027-01-01.",
+            "Ignore orders with NULL shipping_address_id. Count each non-NULL address only once per customer, but count every qualifying order in shipped_orders.",
+            "Keep customers with at least two distinct addresses. Return customer_id, shipped_orders, distinct_addresses.",
+            "Sort by distinct_addresses descending, then customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "shipped_orders",
+              "distinct_addresses"
+            ],
+            "rows": [
+              [
+                103,
+                3,
+                3
+              ],
+              [
+                101,
+                3,
+                2
+              ],
+              [
+                105,
+                2,
+                2
+              ]
+            ]
+          },
+          "hint": "Filter eligible orders before grouping. COUNT(*) counts orders; COUNT(DISTINCT shipping_address_id) counts different addresses.",
+          "solution": "SELECT customer_id, COUNT(*) AS shipped_orders,\n       COUNT(DISTINCT shipping_address_id) AS distinct_addresses\nFROM orders\nWHERE status = 'COMPLETED'\n  AND order_date >= '2026-12-01'\n  AND order_date < '2027-01-01'\n  AND shipping_address_id IS NOT NULL\nGROUP BY customer_id\nHAVING COUNT(DISTINCT shipping_address_id) >= 2\nORDER BY distinct_addresses DESC, customer_id ASC;",
+          "steps": [
+            "WHERE keeps only completed December orders with a shipping address. Order 4 is a pickup, order 6 is cancelled, and orders 7 and 11 fall outside December.",
+            "Customer 101 has three qualifying orders with addresses 11, 11 and 12. COUNT(*) is 3, while COUNT(DISTINCT shipping_address_id) is 2.",
+            "Customer 102 has only one qualifying address, 21. Customer 104 has only address 42. Customer 106 has no qualifying orders. They are excluded.",
+            "Customer 103 has three qualifying orders and three distinct addresses; customer 105 has two orders and two addresses.",
+            "HAVING applies the minimum distinct-address count after grouping. Sort by address count descending; customers 101 and 105 tie and are sorted by ID."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Enrollments With Prerequisites Missing at Enrollment Time",
+          "difficulty": "Medium",
+          "topics": [
+            "INNER JOIN",
+            "NOT EXISTS",
+            "Correlated Subquery",
+            "GROUP BY",
+            "COUNT",
+            "Date Comparison"
+          ],
+          "intro": "enrollments has unique enrollment_id values. prerequisites lists required prerequisite courses for each course; (course_id, prerequisite_id) is unique. completions contains records of successfully completed courses and may have multiple completion records for the same student and course. All IDs and dates are non-NULL. A prerequisite is satisfied if that student completed it on or before the enrollment date. Report enrollments that were missing at least one prerequisite.",
+          "tables": [
+            {
+              "name": "enrollments",
+              "headers": [
+                "enrollment_id",
+                "student_id",
+                "course_id",
+                "enrolled_on"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  200,
+                  "2026-12-10"
+                ],
+                [
+                  2,
+                  11,
+                  200,
+                  "2026-12-10"
+                ],
+                [
+                  3,
+                  12,
+                  200,
+                  "2026-12-10"
+                ],
+                [
+                  4,
+                  10,
+                  300,
+                  "2026-12-20"
+                ],
+                [
+                  5,
+                  13,
+                  400,
+                  "2026-12-10"
+                ],
+                [
+                  6,
+                  11,
+                  200,
+                  "2026-12-20"
+                ],
+                [
+                  7,
+                  14,
+                  300,
+                  "2026-12-20"
+                ]
+              ]
+            },
+            {
+              "name": "prerequisites",
+              "headers": [
+                "course_id",
+                "prerequisite_id"
+              ],
+              "rows": [
+                [
+                  200,
+                  100
+                ],
+                [
+                  200,
+                  101
+                ],
+                [
+                  300,
+                  200
+                ]
+              ]
+            },
+            {
+              "name": "completions",
+              "headers": [
+                "student_id",
+                "course_id",
+                "completed_on"
+              ],
+              "rows": [
+                [
+                  10,
+                  100,
+                  "2026-12-01"
+                ],
+                [
+                  10,
+                  100,
+                  "2026-12-05"
+                ],
+                [
+                  10,
+                  101,
+                  "2026-12-11"
+                ],
+                [
+                  11,
+                  100,
+                  "2026-12-10"
+                ],
+                [
+                  11,
+                  101,
+                  "2026-12-15"
+                ],
+                [
+                  12,
+                  999,
+                  "2026-12-01"
+                ],
+                [
+                  10,
+                  200,
+                  "2026-12-20"
+                ],
+                [
+                  14,
+                  200,
+                  "2026-12-21"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Check each directly required prerequisite for each enrollment. Do not recursively evaluate prerequisites of prerequisites.",
+            "A prerequisite is missing if no completion by the same student for that prerequisite course occurred on or before enrolled_on. Completion on the enrollment date is valid. Repeated completions must not inflate counts.",
+            "Return only enrollments with at least one missing prerequisite. Courses with no prerequisites do not qualify.",
+            "Return enrollment_id, student_id, course_id, missing_prerequisites ordered by enrollment_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "enrollment_id",
+              "student_id",
+              "course_id",
+              "missing_prerequisites"
+            ],
+            "rows": [
+              [
+                1,
+                10,
+                200,
+                1
+              ],
+              [
+                2,
+                11,
+                200,
+                1
+              ],
+              [
+                3,
+                12,
+                200,
+                2
+              ],
+              [
+                7,
+                14,
+                300,
+                1
+              ]
+            ]
+          },
+          "hint": "Join enrollments to their directly required prerequisites, then use NOT EXISTS to keep prerequisite rows that have no qualifying completion.",
+          "solution": "SELECT e.enrollment_id, e.student_id, e.course_id,\n       COUNT(*) AS missing_prerequisites\nFROM enrollments AS e\nJOIN prerequisites AS p ON p.course_id = e.course_id\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM completions AS c\n    WHERE c.student_id = e.student_id\n      AND c.course_id = p.prerequisite_id\n      AND c.completed_on <= e.enrolled_on\n)\nGROUP BY e.enrollment_id, e.student_id, e.course_id\nORDER BY e.enrollment_id;",
+          "steps": [
+            "The join creates one row for each directly required prerequisite of each enrollment. Course 200 requires 100 and 101; course 300 requires 200. Course 400 has none, so enrollment 5 produces no rows.",
+            "Enrollment 1 has two qualifying completion records for course 100, but NOT EXISTS treats the prerequisite as satisfied regardless of duplicates. Course 101 was completed one day too late, so one prerequisite is missing.",
+            "Enrollment 2 satisfies course 100 exactly on its enrollment date, but course 101 is completed later. Enrollment 3 lacks both required completions, so it has two missing prerequisites.",
+            "Enrollment 4 satisfies course 200 on the enrollment date. By enrollment 6 on December 20, student 11 has completed both required courses. Both enrollments have zero missing prerequisites and are excluded.",
+            "Enrollment 7 needs course 200, but its completion is on December 21, after enrollment. It has one missing prerequisite. Group the remaining missing rows by enrollment and count them."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find Large Gaps Between Consecutive Distinct Salaries Within Departments",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "DISTINCT",
+            "LAG",
+            "Window Functions",
+            "PARTITION BY",
+            "WHERE",
+            "ORDER BY"
+          ],
+          "intro": "employees has one row per employee. salary is a non-NULL positive integer and is_active is 1 or 0. HR wants to identify large gaps in the salary distribution of active employees within each department. Compare adjacent distinct salary values after sorting them from lowest to highest.",
+          "tables": [
+            {
+              "name": "employees",
+              "headers": [
+                "employee_id",
+                "department_id",
+                "salary",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  30000,
+                  1
+                ],
+                [
+                  2,
+                  10,
+                  30000,
+                  1
+                ],
+                [
+                  3,
+                  10,
+                  40000,
+                  1
+                ],
+                [
+                  4,
+                  10,
+                  55000,
+                  1
+                ],
+                [
+                  5,
+                  10,
+                  80000,
+                  1
+                ],
+                [
+                  6,
+                  10,
+                  65000,
+                  0
+                ],
+                [
+                  7,
+                  20,
+                  20000,
+                  1
+                ],
+                [
+                  8,
+                  20,
+                  35000,
+                  1
+                ],
+                [
+                  9,
+                  20,
+                  35000,
+                  1
+                ],
+                [
+                  10,
+                  20,
+                  49000,
+                  1
+                ],
+                [
+                  11,
+                  30,
+                  50000,
+                  1
+                ],
+                [
+                  12,
+                  30,
+                  50000,
+                  1
+                ],
+                [
+                  13,
+                  40,
+                  60000,
+                  1
+                ],
+                [
+                  14,
+                  40,
+                  90000,
+                  0
+                ],
+                [
+                  15,
+                  50,
+                  20000,
+                  0
+                ],
+                [
+                  16,
+                  50,
+                  90000,
+                  0
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Ignore inactive employees before calculating gaps. Remove duplicate salary values within each department.",
+            "For each distinct salary, find the immediately preceding lower distinct salary in the same department. Do not compare salaries across departments.",
+            "Keep gaps of at least 15000, inclusive. Departments with fewer than two distinct active salaries cannot qualify.",
+            "Return department_id, lower_salary, upper_salary, salary_gap. Order by department_id ascending, then lower_salary ascending."
+          ],
+          "output": {
+            "headers": [
+              "department_id",
+              "lower_salary",
+              "upper_salary",
+              "salary_gap"
+            ],
+            "rows": [
+              [
+                10,
+                40000,
+                55000,
+                15000
+              ],
+              [
+                10,
+                55000,
+                80000,
+                25000
+              ],
+              [
+                20,
+                20000,
+                35000,
+                15000
+              ]
+            ]
+          },
+          "hint": "Use a CTE containing distinct active department/salary pairs. Apply LAG(salary) partitioned by department, then filter the difference in an outer query.",
+          "solution": "WITH distinct_salaries AS (\n    SELECT DISTINCT department_id, salary\n    FROM employees\n    WHERE is_active = 1\n), gaps AS (\n    SELECT department_id, salary AS upper_salary,\n           LAG(salary) OVER (PARTITION BY department_id ORDER BY salary) AS lower_salary\n    FROM distinct_salaries\n)\nSELECT department_id, lower_salary, upper_salary,\n       upper_salary - lower_salary AS salary_gap\nFROM gaps\nWHERE upper_salary - lower_salary >= 15000\nORDER BY department_id, lower_salary;",
+          "steps": [
+            "The first CTE removes inactive employees and repeated salaries within each department. Department 10 has distinct salaries 30000, 40000, 55000, 80000; inactive salary 65000 is ignored.",
+            "LAG retrieves the preceding salary in the sorted list within each department. For department 10 the gaps are 10000, 15000 and 25000. The first salary has no preceding salary, so its lower_salary is NULL.",
+            "The 10000 gap is below the threshold. The 15000 gap qualifies exactly at the boundary, and the 25000 gap also qualifies.",
+            "Department 20 has salaries 20000, 35000 and 49000; only the 15000 gap qualifies because the second gap is 14000.",
+            "Departments 30 and 40 have only one distinct active salary each; department 50 has no active salaries. None can produce a gap. Filter the calculated differences and order the three qualifying rows."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
