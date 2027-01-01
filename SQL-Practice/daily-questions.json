@@ -23903,6 +23903,600 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2027-01-02",
+      "day": 46,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find API Requests Exceeding Endpoint-Specific Latency Limits",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "INNER JOIN",
+            "WHERE",
+            "Computed Columns",
+            "ORDER BY"
+          ],
+          "intro": "api_endpoints stores a unique endpoint_id, endpoint name, maximum acceptable latency in milliseconds and an is_active flag (1 or 0). request_logs records a unique request_id, endpoint_id, measured latency_ms and HTTP status_code. All columns are non-NULL and latency values are nonnegative signed integers. The monitoring team wants to investigate successful requests that exceed the latency limit of their active endpoint. A successful HTTP response has a status code from 200 through 299.",
+          "tables": [
+            {
+              "name": "api_endpoints",
+              "headers": [
+                "endpoint_id",
+                "endpoint_name",
+                "max_latency_ms",
+                "is_active"
+              ],
+              "rows": [
+                [
+                  10,
+                  "Search",
+                  200,
+                  1
+                ],
+                [
+                  20,
+                  "Checkout",
+                  500,
+                  1
+                ],
+                [
+                  30,
+                  "Legacy",
+                  100,
+                  0
+                ],
+                [
+                  40,
+                  "Profile",
+                  150,
+                  1
+                ]
+              ]
+            },
+            {
+              "name": "request_logs",
+              "headers": [
+                "request_id",
+                "endpoint_id",
+                "latency_ms",
+                "status_code"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  250,
+                  200
+                ],
+                [
+                  2,
+                  10,
+                  200,
+                  200
+                ],
+                [
+                  3,
+                  20,
+                  650,
+                  201
+                ],
+                [
+                  4,
+                  20,
+                  800,
+                  500
+                ],
+                [
+                  5,
+                  30,
+                  450,
+                  200
+                ],
+                [
+                  6,
+                  40,
+                  200,
+                  299
+                ],
+                [
+                  7,
+                  40,
+                  151,
+                  300
+                ],
+                [
+                  8,
+                  10,
+                  220,
+                  204
+                ],
+                [
+                  9,
+                  20,
+                  499,
+                  200
+                ],
+                [
+                  10,
+                  40,
+                  150,
+                  200
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Consider only requests to active endpoints with status_code between 200 and 299 inclusive.",
+            "Keep requests whose latency_ms is strictly greater than the endpoint's max_latency_ms. Compute excess_ms as latency_ms minus max_latency_ms.",
+            "Return request_id, endpoint_name, latency_ms, excess_ms. Sort by excess_ms descending, then request_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "request_id",
+              "endpoint_name",
+              "latency_ms",
+              "excess_ms"
+            ],
+            "rows": [
+              [
+                3,
+                "Checkout",
+                650,
+                150
+              ],
+              [
+                1,
+                "Search",
+                250,
+                50
+              ],
+              [
+                6,
+                "Profile",
+                200,
+                50
+              ],
+              [
+                8,
+                "Search",
+                220,
+                20
+              ]
+            ]
+          },
+          "hint": "Join the two tables on endpoint_id, then filter using both the request status and the endpoint-specific limit.",
+          "solution": "SELECT r.request_id, e.endpoint_name, r.latency_ms,\n       r.latency_ms - e.max_latency_ms AS excess_ms\nFROM request_logs AS r\nJOIN api_endpoints AS e ON e.endpoint_id = r.endpoint_id\nWHERE e.is_active = 1\n  AND r.status_code BETWEEN 200 AND 299\n  AND r.latency_ms > e.max_latency_ms\nORDER BY excess_ms DESC, r.request_id ASC;",
+          "steps": [
+            "The join attaches the endpoint name, latency limit and active flag to each request.",
+            "The active-endpoint filter excludes request 5. The successful-status filter excludes requests 4 and 7 even though their latency exceeds the respective limits.",
+            "Requests 2 and 10 equal their limits, and request 9 is below its limit. All three are excluded because the comparison is strict.",
+            "Requests 1, 3, 6 and 8 have excess latencies of 50, 150, 50 and 20 ms respectively.",
+            "Sort by excess descending. Requests 1 and 6 tie at 50 ms, so request 1 appears first."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Find Products With More Than Half Their Sold Units Returned",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "LEFT JOIN",
+            "GROUP BY",
+            "HAVING",
+            "SUM",
+            "COALESCE",
+            "ROUND",
+            "Avoiding Join Fan-Out"
+          ],
+          "intro": "sale_lines contains one row per sale line, identified by sale_line_id, with product_id, quantity and status (COMPLETED or CANCELLED). return_lines contains one row per return request, with unique return_id, sale_line_id, quantity and status (APPROVED or REJECTED). All IDs and quantities are non-NULL; quantities are positive signed integers. Multiple return requests may refer to the same sale line, but approved returns never exceed the quantity of that line. Find products with a high approved-return rate by units, using completed sales only.",
+          "tables": [
+            {
+              "name": "sale_lines",
+              "headers": [
+                "sale_line_id",
+                "product_id",
+                "quantity",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  10,
+                  "COMPLETED"
+                ],
+                [
+                  2,
+                  101,
+                  5,
+                  "COMPLETED"
+                ],
+                [
+                  3,
+                  102,
+                  8,
+                  "COMPLETED"
+                ],
+                [
+                  4,
+                  102,
+                  2,
+                  "COMPLETED"
+                ],
+                [
+                  5,
+                  103,
+                  6,
+                  "COMPLETED"
+                ],
+                [
+                  6,
+                  104,
+                  4,
+                  "COMPLETED"
+                ],
+                [
+                  7,
+                  104,
+                  6,
+                  "CANCELLED"
+                ],
+                [
+                  8,
+                  105,
+                  5,
+                  "CANCELLED"
+                ],
+                [
+                  9,
+                  106,
+                  3,
+                  "COMPLETED"
+                ],
+                [
+                  10,
+                  106,
+                  4,
+                  "COMPLETED"
+                ]
+              ]
+            },
+            {
+              "name": "return_lines",
+              "headers": [
+                "return_id",
+                "sale_line_id",
+                "quantity",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  1,
+                  4,
+                  "APPROVED"
+                ],
+                [
+                  2,
+                  1,
+                  3,
+                  "APPROVED"
+                ],
+                [
+                  3,
+                  2,
+                  2,
+                  "APPROVED"
+                ],
+                [
+                  4,
+                  2,
+                  3,
+                  "REJECTED"
+                ],
+                [
+                  5,
+                  3,
+                  4,
+                  "APPROVED"
+                ],
+                [
+                  6,
+                  4,
+                  1,
+                  "APPROVED"
+                ],
+                [
+                  7,
+                  5,
+                  6,
+                  "REJECTED"
+                ],
+                [
+                  8,
+                  6,
+                  3,
+                  "APPROVED"
+                ],
+                [
+                  9,
+                  7,
+                  6,
+                  "APPROVED"
+                ],
+                [
+                  10,
+                  8,
+                  5,
+                  "APPROVED"
+                ],
+                [
+                  11,
+                  9,
+                  3,
+                  "APPROVED"
+                ],
+                [
+                  12,
+                  10,
+                  3,
+                  "APPROVED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Count only quantities from COMPLETED sale lines as sold_units. Count only APPROVED returns attached to those completed lines as returned_units.",
+            "Include completed sale lines with no approved returns in the sold-unit denominator. Do not multiply sold quantities when a sale line has multiple returns.",
+            "Keep products where returned_units is strictly more than half of sold_units. Use the exact totals, not a rounded percentage, to determine eligibility.",
+            "Return product_id, sold_units, returned_units, return_pct (100 times returned_units divided by sold_units, rounded to two decimal places). Order by displayed return_pct descending, then product_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "product_id",
+              "sold_units",
+              "returned_units",
+              "return_pct"
+            ],
+            "rows": [
+              [
+                106,
+                7,
+                6,
+                85.71
+              ],
+              [
+                104,
+                4,
+                3,
+                75
+              ],
+              [
+                101,
+                15,
+                9,
+                60
+              ]
+            ]
+          },
+          "hint": "Aggregate approved returns by sale_line_id before joining to sales. LEFT JOIN preserves completed lines without approved returns. Group by product and compare the totals.",
+          "solution": "WITH approved_returns AS (\n    SELECT sale_line_id, SUM(quantity) AS returned_qty\n    FROM return_lines\n    WHERE status = 'APPROVED'\n    GROUP BY sale_line_id\n)\nSELECT s.product_id, SUM(s.quantity) AS sold_units,\n       SUM(COALESCE(r.returned_qty, 0)) AS returned_units,\n       ROUND(100.0 * SUM(COALESCE(r.returned_qty, 0)) / SUM(s.quantity), 2) AS return_pct\nFROM sale_lines AS s\nLEFT JOIN approved_returns AS r ON r.sale_line_id = s.sale_line_id\nWHERE s.status = 'COMPLETED'\nGROUP BY s.product_id\nHAVING 2 * SUM(COALESCE(r.returned_qty, 0)) > SUM(s.quantity)\nORDER BY return_pct DESC, s.product_id ASC;",
+          "steps": [
+            "The CTE sums approved return quantities for each sale line. Line 1 has 4 + 3 = 7 returned units; line 2 has 2 approved returned units, ignoring the rejected return.",
+            "Because the CTE has at most one row per sale line, the join does not repeat sold quantities. LEFT JOIN and COALESCE give line 5 zero approved returns while preserving its six sold units.",
+            "For product 101, sold units are 10 + 5 = 15 and returned units are 7 + 2 = 9, giving 60%. Product 102 has 5 returns out of 10 sold, exactly 50%, and is excluded.",
+            "Product 103 has no approved returns. Product 104 has 3 out of 4, or 75%, because cancelled line 7 and its return are ignored. Product 105 has no completed sales and produces no group.",
+            "Product 106 has 6 returns out of 7 sold, or 85.71% rounded. HAVING compares exact totals before rounding, and the final sort gives 106, 104, 101."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find Days When Customers First Purchased Multiple Product Categories",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "ROW_NUMBER",
+            "PARTITION BY",
+            "Window Functions",
+            "DATE",
+            "GROUP BY",
+            "HAVING"
+          ],
+          "intro": "purchases contains one row per purchase, with a unique purchase_id, customer_id, category_id, purchased_at (DATETIME) and status (COMPLETED or CANCELLED). All columns are non-NULL. The table contains the complete purchase history. A category is new to a customer on the calendar date of that customer's first completed purchase in that category. The analytics team wants to find days when a customer purchased at least two categories for the first time.",
+          "tables": [
+            {
+              "name": "purchases",
+              "headers": [
+                "purchase_id",
+                "customer_id",
+                "category_id",
+                "purchased_at",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  100,
+                  "2026-12-01 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  2,
+                  10,
+                  100,
+                  "2026-12-02 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  3,
+                  10,
+                  200,
+                  "2026-12-02 10:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  4,
+                  10,
+                  300,
+                  "2026-12-02 11:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  5,
+                  10,
+                  300,
+                  "2026-12-02 11:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  6,
+                  10,
+                  400,
+                  "2026-12-03 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  7,
+                  20,
+                  100,
+                  "2026-12-01 08:00:00",
+                  "CANCELLED"
+                ],
+                [
+                  8,
+                  20,
+                  100,
+                  "2026-12-02 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  9,
+                  20,
+                  200,
+                  "2026-12-02 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  10,
+                  20,
+                  300,
+                  "2026-12-02 11:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  11,
+                  20,
+                  100,
+                  "2026-12-03 10:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  12,
+                  30,
+                  100,
+                  "2026-12-02 08:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  13,
+                  30,
+                  200,
+                  "2026-12-02 09:00:00",
+                  "CANCELLED"
+                ],
+                [
+                  14,
+                  30,
+                  200,
+                  "2026-12-03 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  15,
+                  40,
+                  100,
+                  "2026-12-01 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  16,
+                  40,
+                  200,
+                  "2026-12-01 10:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  17,
+                  40,
+                  300,
+                  "2026-12-04 09:00:00",
+                  "COMPLETED"
+                ],
+                [
+                  18,
+                  40,
+                  400,
+                  "2026-12-04 10:00:00",
+                  "COMPLETED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Ignore CANCELLED purchases before identifying the first completed purchase for each (customer_id, category_id) pair across the full history. Break timestamp ties by the smaller purchase_id.",
+            "Count new categories by customer and calendar date of first purchase. Count each category only once per customer across the entire history.",
+            "Keep only customer-date combinations with at least two new categories. Return customer_id, purchase_date, new_categories, sorted by purchase_date ascending and customer_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "customer_id",
+              "purchase_date",
+              "new_categories"
+            ],
+            "rows": [
+              [
+                40,
+                "2026-12-01",
+                2
+              ],
+              [
+                10,
+                "2026-12-02",
+                2
+              ],
+              [
+                20,
+                "2026-12-02",
+                3
+              ],
+              [
+                40,
+                "2026-12-04",
+                2
+              ]
+            ]
+          },
+          "hint": "Use ROW_NUMBER() partitioned by both customer_id and category_id. Keep row number 1 before grouping by customer and DATE(purchased_at).",
+          "solution": "WITH ranked AS (\n    SELECT purchase_id, customer_id, category_id, purchased_at,\n           ROW_NUMBER() OVER (\n               PARTITION BY customer_id, category_id\n               ORDER BY purchased_at, purchase_id\n           ) AS rn\n    FROM purchases\n    WHERE status = 'COMPLETED'\n)\nSELECT customer_id, DATE(purchased_at) AS purchase_date,\n       COUNT(*) AS new_categories\nFROM ranked\nWHERE rn = 1\nGROUP BY customer_id, DATE(purchased_at)\nHAVING COUNT(*) >= 2\nORDER BY purchase_date ASC, customer_id ASC;",
+          "steps": [
+            "Remove cancelled purchases before ranking so they cannot incorrectly become a customer's first purchase in a category.",
+            "ROW_NUMBER starts at 1 separately for each customer and category. Customer 10 first buys category 100 on December 1, so the second purchase of category 100 on December 2 is not new.",
+            "Customer 10 first buys categories 200 and 300 on December 2. Purchases 4 and 5 tie on timestamp for category 300; the smaller ID 4 gets row number 1. This gives two new categories, not three.",
+            "Customer 20 first buys three categories on December 2. The cancelled December 1 purchase does not count. Customer 30 first buys one category on each of two separate days, so neither day qualifies.",
+            "Customer 40 first buys two categories on December 1 and another two on December 4; both days qualify. Group only rows with rn = 1 by customer and date, apply HAVING, and sort the four results."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
