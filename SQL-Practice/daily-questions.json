@@ -24497,6 +24497,534 @@
           "solvedInitially": false
         }
       ]
+    },
+    {
+      "date": "2027-01-03",
+      "day": 47,
+      "questions": [
+        {
+          "id": 1,
+          "title": "Find Projects With All Required Tasks Completed",
+          "difficulty": "Easy–Medium",
+          "topics": [
+            "SELECT",
+            "WHERE",
+            "GROUP BY",
+            "HAVING",
+            "CASE",
+            "Conditional Aggregation",
+            "ORDER BY"
+          ],
+          "intro": "project_tasks contains one row per task with a unique task_id, project_id, priority (HIGH or NORMAL), and status (DONE, OPEN or CANCELLED). All columns are non-NULL. For this report, every non-cancelled task is required. A project is ready for release only when all of its required tasks are DONE and at least one required task has HIGH priority.",
+          "tables": [
+            {
+              "name": "project_tasks",
+              "headers": [
+                "task_id",
+                "project_id",
+                "priority",
+                "status"
+              ],
+              "rows": [
+                [
+                  1,
+                  101,
+                  "HIGH",
+                  "DONE"
+                ],
+                [
+                  2,
+                  101,
+                  "NORMAL",
+                  "DONE"
+                ],
+                [
+                  3,
+                  101,
+                  "HIGH",
+                  "CANCELLED"
+                ],
+                [
+                  4,
+                  102,
+                  "HIGH",
+                  "DONE"
+                ],
+                [
+                  5,
+                  102,
+                  "NORMAL",
+                  "OPEN"
+                ],
+                [
+                  6,
+                  103,
+                  "NORMAL",
+                  "DONE"
+                ],
+                [
+                  7,
+                  103,
+                  "HIGH",
+                  "CANCELLED"
+                ],
+                [
+                  8,
+                  104,
+                  "HIGH",
+                  "CANCELLED"
+                ],
+                [
+                  9,
+                  105,
+                  "HIGH",
+                  "DONE"
+                ],
+                [
+                  10,
+                  106,
+                  "HIGH",
+                  "DONE"
+                ],
+                [
+                  11,
+                  106,
+                  "HIGH",
+                  "DONE"
+                ],
+                [
+                  12,
+                  106,
+                  "NORMAL",
+                  "DONE"
+                ],
+                [
+                  13,
+                  107,
+                  "HIGH",
+                  "OPEN"
+                ],
+                [
+                  14,
+                  107,
+                  "NORMAL",
+                  "DONE"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Ignore CANCELLED tasks completely before grouping.",
+            "Return projects for which every remaining task is DONE and at least one remaining task has HIGH priority. Projects with no remaining tasks must not appear.",
+            "Return project_id, required_tasks (number of non-cancelled tasks), high_priority_tasks (number of non-cancelled HIGH tasks). Sort by required_tasks descending, then project_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "project_id",
+              "required_tasks",
+              "high_priority_tasks"
+            ],
+            "rows": [
+              [
+                106,
+                3,
+                2
+              ],
+              [
+                101,
+                2,
+                1
+              ],
+              [
+                105,
+                1,
+                1
+              ]
+            ]
+          },
+          "hint": "Filter cancelled rows with WHERE. Then use conditional aggregation in HAVING to compare the number of DONE tasks to COUNT(*) and require at least one HIGH task.",
+          "solution": "SELECT project_id, COUNT(*) AS required_tasks,\n       SUM(CASE WHEN priority = 'HIGH' THEN 1 ELSE 0 END) AS high_priority_tasks\nFROM project_tasks\nWHERE status <> 'CANCELLED'\nGROUP BY project_id\nHAVING SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) = COUNT(*)\n   AND SUM(CASE WHEN priority = 'HIGH' THEN 1 ELSE 0 END) >= 1\nORDER BY required_tasks DESC, project_id ASC;",
+          "steps": [
+            "WHERE removes tasks 3, 7 and 8. Project 104 now has no rows, so it never forms a group.",
+            "GROUP BY forms one group per remaining project. COUNT(*) counts required tasks, and the CASE expressions turn matching rows into 1 and other rows into 0.",
+            "Project 101 has two required tasks, both DONE, including one HIGH task. Project 102 has an OPEN task, so its completed count is smaller than its required count.",
+            "Project 103 has no remaining HIGH task. Project 107 has an OPEN task. Both fail HAVING.",
+            "Projects 105 and 106 satisfy both conditions. Sorting by required task count gives 106, 101 and 105."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 2,
+          "title": "Delete Old Routine Logs From Decommissioned Services",
+          "difficulty": "Medium",
+          "topics": [
+            "DELETE",
+            "INNER JOIN",
+            "WHERE",
+            "IN",
+            "Date Filtering",
+            "DML"
+          ],
+          "intro": "services contains one row per service_id with status ACTIVE or DECOMMISSIONED. service_logs contains one row per log_id, with service_id referencing services, logged_on (DATE), and severity (DEBUG, INFO, WARN or ERROR). All columns are non-NULL, IDs are unique in their respective tables, and no other tables reference service_logs. The operations team wants to remove old routine logs for retired services while retaining all warning and error records.",
+          "tables": [
+            {
+              "name": "services",
+              "headers": [
+                "service_id",
+                "status"
+              ],
+              "rows": [
+                [
+                  10,
+                  "DECOMMISSIONED"
+                ],
+                [
+                  20,
+                  "ACTIVE"
+                ],
+                [
+                  30,
+                  "DECOMMISSIONED"
+                ]
+              ]
+            },
+            {
+              "name": "service_logs",
+              "headers": [
+                "log_id",
+                "service_id",
+                "logged_on",
+                "severity"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  "2026-10-15",
+                  "DEBUG"
+                ],
+                [
+                  2,
+                  10,
+                  "2026-11-30",
+                  "INFO"
+                ],
+                [
+                  3,
+                  10,
+                  "2026-12-01",
+                  "INFO"
+                ],
+                [
+                  4,
+                  10,
+                  "2026-11-20",
+                  "WARN"
+                ],
+                [
+                  5,
+                  10,
+                  "2026-10-01",
+                  "ERROR"
+                ],
+                [
+                  6,
+                  20,
+                  "2026-09-10",
+                  "DEBUG"
+                ],
+                [
+                  7,
+                  20,
+                  "2026-11-29",
+                  "INFO"
+                ],
+                [
+                  8,
+                  30,
+                  "2026-08-15",
+                  "INFO"
+                ],
+                [
+                  9,
+                  30,
+                  "2026-12-02",
+                  "DEBUG"
+                ],
+                [
+                  10,
+                  30,
+                  "2026-11-30",
+                  "ERROR"
+                ],
+                [
+                  11,
+                  30,
+                  "2026-11-30",
+                  "DEBUG"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Write exactly one MySQL 8.0 DELETE statement that modifies only service_logs.",
+            "Delete a log only when its service is DECOMMISSIONED, logged_on is strictly before 2026-12-01, and severity is either DEBUG or INFO.",
+            "Preserve all logs from active services, all WARN and ERROR logs, and all logs dated 2026-12-01 or later. Do not hardcode log IDs or modify services.",
+            "The expected output shows the complete remaining service_logs table sorted by log_id ascending for illustration. Submit only the DELETE statement."
+          ],
+          "output": {
+            "headers": [
+              "log_id",
+              "service_id",
+              "logged_on",
+              "severity"
+            ],
+            "rows": [
+              [
+                3,
+                10,
+                "2026-12-01",
+                "INFO"
+              ],
+              [
+                4,
+                10,
+                "2026-11-20",
+                "WARN"
+              ],
+              [
+                5,
+                10,
+                "2026-10-01",
+                "ERROR"
+              ],
+              [
+                6,
+                20,
+                "2026-09-10",
+                "DEBUG"
+              ],
+              [
+                7,
+                20,
+                "2026-11-29",
+                "INFO"
+              ],
+              [
+                9,
+                30,
+                "2026-12-02",
+                "DEBUG"
+              ],
+              [
+                10,
+                30,
+                "2026-11-30",
+                "ERROR"
+              ]
+            ]
+          },
+          "hint": "MySQL supports DELETE alias FROM table AS alias JOIN another_table ON ... WHERE ... . Specify only the log table alias as the deletion target.",
+          "solution": "DELETE l\nFROM service_logs AS l\nJOIN services AS s ON s.service_id = l.service_id\nWHERE s.status = 'DECOMMISSIONED'\n  AND l.logged_on < '2026-12-01'\n  AND l.severity IN ('DEBUG', 'INFO');",
+          "steps": [
+            "Join each log to its service to obtain the service status. Services 10 and 30 are decommissioned; service 20 is active, so logs 6 and 7 are protected.",
+            "The strict date condition excludes log 3, which is exactly on December 1, and log 9, which is later.",
+            "The severity condition excludes warning log 4 and error logs 5 and 10, even though they are old and their services are decommissioned.",
+            "Logs 1, 2, 8 and 11 meet all three conditions. DELETE l removes only those rows from service_logs, not from services.",
+            "The remaining log IDs are 3, 4, 5, 6, 7, 9 and 10."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        },
+        {
+          "id": 3,
+          "title": "Find Users Whose Latest Device Differs From Their Most Used Device",
+          "difficulty": "Medium",
+          "topics": [
+            "CTE",
+            "GROUP BY",
+            "COUNT",
+            "ROW_NUMBER",
+            "PARTITION BY",
+            "Window Functions",
+            "INNER JOIN",
+            "Tie Breaking"
+          ],
+          "intro": "login_sessions contains one row per login attempt, identified by unique session_id, with user_id, device_id (integer), logged_at (DATETIME), and outcome (SUCCESS or FAILED). All columns are non-NULL and the table contains the complete history. The security team wants to identify users whose latest successful login was on a different device from their most frequently used successful-login device.",
+          "tables": [
+            {
+              "name": "login_sessions",
+              "headers": [
+                "session_id",
+                "user_id",
+                "device_id",
+                "logged_at",
+                "outcome"
+              ],
+              "rows": [
+                [
+                  1,
+                  10,
+                  1,
+                  "2026-12-01 08:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  2,
+                  10,
+                  1,
+                  "2026-12-02 08:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  3,
+                  10,
+                  2,
+                  "2026-12-03 08:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  4,
+                  20,
+                  3,
+                  "2026-12-01 09:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  5,
+                  20,
+                  4,
+                  "2026-12-02 09:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  6,
+                  20,
+                  3,
+                  "2026-12-03 09:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  7,
+                  20,
+                  4,
+                  "2026-12-04 09:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  8,
+                  30,
+                  5,
+                  "2026-12-01 10:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  9,
+                  30,
+                  6,
+                  "2026-12-02 10:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  10,
+                  30,
+                  5,
+                  "2026-12-03 10:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  11,
+                  40,
+                  6,
+                  "2026-12-01 11:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  12,
+                  40,
+                  6,
+                  "2026-12-02 11:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  13,
+                  40,
+                  9,
+                  "2026-12-03 11:00:00",
+                  "FAILED"
+                ],
+                [
+                  14,
+                  50,
+                  7,
+                  "2026-12-02 12:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  15,
+                  50,
+                  8,
+                  "2026-12-02 12:00:00",
+                  "SUCCESS"
+                ],
+                [
+                  16,
+                  60,
+                  9,
+                  "2026-12-02 13:00:00",
+                  "FAILED"
+                ]
+              ]
+            }
+          ],
+          "task": [
+            "Use only SUCCESS rows for both calculations. A user with no successful login must not appear.",
+            "For each user, choose the device with the greatest count of successful logins. Break equal counts by the smaller device_id.",
+            "Find each user's latest successful login by logged_at descending, breaking timestamp ties by session_id descending.",
+            "Return only users whose latest successful device differs from their most used device. Return user_id, most_used_device_id, successful_logins_on_most_used_device, latest_device_id, sorted by user_id ascending."
+          ],
+          "output": {
+            "headers": [
+              "user_id",
+              "most_used_device_id",
+              "successful_logins_on_most_used_device",
+              "latest_device_id"
+            ],
+            "rows": [
+              [
+                10,
+                1,
+                2,
+                2
+              ],
+              [
+                20,
+                3,
+                2,
+                4
+              ],
+              [
+                50,
+                7,
+                1,
+                8
+              ]
+            ]
+          },
+          "hint": "Filter successful logins in a CTE. Build one ranking over per-user per-device counts and a second ranking over individual successful sessions. Join their rank-1 rows by user_id.",
+          "solution": "WITH successful AS (\n    SELECT session_id, user_id, device_id, logged_at\n    FROM login_sessions\n    WHERE outcome = 'SUCCESS'\n), device_counts AS (\n    SELECT user_id, device_id, COUNT(*) AS login_count\n    FROM successful\n    GROUP BY user_id, device_id\n), ranked_devices AS (\n    SELECT user_id, device_id, login_count,\n           ROW_NUMBER() OVER (\n               PARTITION BY user_id ORDER BY login_count DESC, device_id ASC\n           ) AS rn\n    FROM device_counts\n), ranked_sessions AS (\n    SELECT user_id, device_id,\n           ROW_NUMBER() OVER (\n               PARTITION BY user_id ORDER BY logged_at DESC, session_id DESC\n           ) AS rn\n    FROM successful\n)\nSELECT d.user_id, d.device_id AS most_used_device_id,\n       d.login_count AS successful_logins_on_most_used_device,\n       l.device_id AS latest_device_id\nFROM ranked_devices AS d\nJOIN ranked_sessions AS l ON l.user_id = d.user_id\nWHERE d.rn = 1 AND l.rn = 1\n  AND d.device_id <> l.device_id\nORDER BY d.user_id ASC;",
+          "steps": [
+            "Filter out failed attempts 13 and 16. User 60 now has no successful sessions and cannot appear in either ranking.",
+            "Count successful logins for each user-device pair. User 10 has two logins on device 1 and one on device 2. User 20 has two logins on each of devices 3 and 4.",
+            "Rank these counts per user. User 10 selects device 1, while user 20 selects device 3 because its ID is smaller than device 4 in the tie.",
+            "Separately rank individual sessions per user by newest timestamp and then largest session ID. The latest devices for users 10 and 20 are 2 and 4. User 50 has a timestamp tie: session 15 is newer by the specified tie-break, so device 8 is selected; device 7 wins the count tie.",
+            "Join the rank-1 rows and compare device IDs. Users 30 and 40 have matching devices, so they are excluded. Users 10, 20 and 50 remain."
+          ],
+          "initial": "",
+          "solvedInitially": false
+        }
+      ]
     }
   ]
 }
